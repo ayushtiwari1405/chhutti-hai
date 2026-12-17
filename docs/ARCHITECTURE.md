@@ -48,7 +48,7 @@ Take the Lambda runtime from the [current supported runtimes](https://docs.aws.a
   "effectiveTo": "2026-12-20",
   "rules": [
     {"classes": "1-8", "action": "CLOSED"},
-    {"classes": "9-12", "action": "TIMING_CHANGE", "start": "10:00", "end": "15:00"}
+    {"classes": "9-12", "action": "ONLINE", "start": "10:00", "end": "15:00"}
   ],
   "appliesTo": "all boards, government and private",
   "issuer": "District Magistrate, Lucknow",
@@ -56,6 +56,8 @@ Take the Lambda runtime from the [current supported runtimes](https://docs.aws.a
   "createdAt": "ISO-8601"
 }
 ```
+`action` is one of `CLOSED`, `TIMING_CHANGE`, `ONLINE`. For `ONLINE`, `start`/`end` are the in-person fallback hours (real orders say "online where possible, otherwise 10 to 3"), or null.
+
 GSI: `district` + `effectiveFrom`, for "what's in force in my district?"
 
 **Subscribers**: PK `district`, SK `chatId`
@@ -75,6 +77,8 @@ GSI: `district` + `effectiveFrom`, for "what's in force in my district?"
 | `POST /telegram/webhook` | Telegram secret header | Subscribe / unsubscribe |
 
 ## Failure handling
+- PDF pages are rasterized (pypdfium2) and sent as images: the orders are scans with no text layer. Only the first 5 pages are read, with a warning if there are more.
+- The model reports `isSchoolOrder`. Cold-wave letters that don't change anything for schools → `NEEDS_ATTENTION`.
 - Model output is validated against a schema. Invalid or missing district/dates/classes → `NEEDS_ATTENTION`.
 - Nothing is sent before human approval. Don't rely on a model's self-reported confidence.
 - Missing values stay null. The prompt forbids guessing dates or classes.

@@ -1,0 +1,98 @@
+import io
+import sys
+from pathlib import Path
+
+import pytest
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
+from chhutti import extraction as ex  # noqa: E402
+
+SAMPLES = Path(__file__).parents[2] / "samples"
+
+
+def order(**changes):
+    base = {
+        "isSchoolOrder": True,
+        "district": "Lucknow",
+        "effectiveFrom": "2023-01-02",
+        "effectiveTo": "2023-01-10",
+        "rules": [{"classes": "1-8", "action": "TIMING_CHANGE", "start": "10:00", "end": "14:00"}],
+    }
+    return base | changes
+
+
+def rule(**changes):
+    return [{"classes": "1-8", "action": "CLOSED", "start": None, "end": None} | changes]
+
+
+def test_complete_order_goes_to_review():
+    assert ex.status_for(order()) == "PENDING_REVIEW"
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"isSchoolOrder": False},
+        {"isSchoolOrder": "true"},
+        {"district": None},
+        {"district": "  "},
+        {"effectiveFrom": None},
+        {"effectiveTo": None},
+        {"effectiveFrom": "2023-02-31"},
+        {"effectiveFrom": "02/01/2023"},
+        {"effectiveFrom": "2023-01-11"},
+        {"rules": []},
+        {"rules": None},
+        {"rules": ["closed"]},
+        {"rules": rule(classes="")},
+        {"rules": rule(action="PARTY")},
+        {"rules": rule(action="TIMING_CHANGE")},
+        {"rules": rule(action="ONLINE", start="25:00")},
+    ],
+)
+def test_bad_orders_need_attention(changes):
+    assert ex.status_for(order(**changes)) == "NEEDS_ATTENTION"
+
+
+def test_scanned_pdf_becomes_one_jpeg_per_page():
+    images, total = ex.to_images((SAMPLES / "11-gorakhpur-not-a-school-order.pdf").read_bytes())
+    assert total == len(images) == 3
+    for data in images:
+        img = Image.open(io.BytesIO(data))
+        assert img.format == "JPEG" and max(img.size) <= ex.MAX_EDGE_PX
+
+
+def test_large_photo_is_downscaled():
+    buf = io.BytesIO()
+    Image.new("RGBA", (5000, 3000)).save(buf, "PNG")
+    images, total = ex.to_images(buf.getvalue())
+    assert total == 1
+    assert max(Image.open(io.BytesIO(images[0])).size) == ex.MAX_EDGE_PX
+
+
+class FakeClient:
+    def __init__(self, response):
+        self.response = response
+
+    def converse(self, **kwargs):
+        return self.response
+
+
+def test_extract_returns_tool_input():
+    client = FakeClient({"output": {"message": {"content": [{"toolUse": {"input": order()}}]}}})
+    data = (SAMPLES / "01-lucknow-timing.pdf").read_bytes()
+    assert ex.extract(data, client, "fake") == order()
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        {"output": {"message": {"content": [{"text": "schools are closed"}]}}},
+        {"stopReason": "max_tokens", "output": {"message": {"content": []}}},
+    ],
+)
+def test_extract_rejects_unusable_output(response):
+    data = (SAMPLES / "01-lucknow-timing.pdf").read_bytes()
+    with pytest.raises(ValueError):
+        ex.extract(data, FakeClient(response), "fake")
