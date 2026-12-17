@@ -61,8 +61,10 @@ Take the Lambda runtime from the [current supported runtimes](https://docs.aws.a
 GSI: `district` + `effectiveFrom`, for "what's in force in my district?"
 
 **Subscribers**: PK `district`, SK `chatId`
+One item per followed district, plus one item per chat for its language. A chat can follow several districts.
 ```json
-{"district": "Lucknow", "chatId": "123456", "lang": "hi"}
+{"district": "Lucknow", "chatId": "123456"}
+{"district": "#chat", "chatId": "123456", "lang": "hi"}
 ```
 
 ## API

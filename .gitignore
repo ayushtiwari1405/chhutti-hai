@@ -11,3 +11,5 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 samples/*.pdf
+.subscribers.local.json
+.subscribers.local.json.tmp
