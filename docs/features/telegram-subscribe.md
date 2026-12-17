@@ -1,6 +1,6 @@
 # Feature: Telegram subscribe flow
 
-**Status:** Approved
+**Status:** Implemented
 **Date:** 2026-12-17
 **Owner:** Ayush
 
@@ -75,4 +75,4 @@ Local only tonight, nothing deployed. Stop `poll.py` to turn it off. Telegram do
 - None blocking.
 
 ## 12. Implementation notes
-_After building._
+Built as designed on 2026-12-17. Unit tests pass, and the flow was tested by hand on a phone against the local runner.
