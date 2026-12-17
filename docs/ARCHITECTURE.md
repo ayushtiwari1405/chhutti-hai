@@ -52,7 +52,10 @@ Take the Lambda runtime from the [current supported runtimes](https://docs.aws.a
   ],
   "appliesTo": "all boards, government and private",
   "issuer": "District Magistrate, Lucknow",
+  "exceptions": ["council schools are not covered"],
   "warnings": ["end date is handwritten"],
+  "note": {"hi": "...", "en": "..."},
+  "sourceUrl": "https://...",
   "createdAt": "ISO-8601"
 }
 ```
@@ -82,6 +85,7 @@ One item per followed district, plus one item per chat for its language. A chat 
 - PDF pages are rasterized (pypdfium2) and sent as images: the orders are scans with no text layer. Only the first 5 pages are read, with a warning if there are more.
 - The model reports `isSchoolOrder`. Cold-wave letters that don't change anything for schools → `NEEDS_ATTENTION`.
 - Model output is validated against a schema. Invalid or missing district/dates/classes → `NEEDS_ATTENTION`.
+- Nothing is sent before human approval. Orders with `exceptions` need a reviewer's note in both languages (or an explicit waiver). Expired orders, and open-ended orders that started over 30 days ago, can't be sent outside demo mode. Checks live in `approval.py`; alert text comes from fixed templates in `alerts.py`, never from the model.
 - Nothing is sent before human approval. Don't rely on a model's self-reported confidence.
 - Missing values stay null. The prompt forbids guessing dates or classes.
 - Approve is idempotent (conditional write on status), so a double click doesn't alert twice.

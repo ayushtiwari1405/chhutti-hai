@@ -12,7 +12,10 @@
         "end": "14:00"
       }
     ],
-    "note": "Order date is handwritten"
+    "note": "Order date is handwritten",
+    "exceptions": [
+      "Council (परिषदीय) schools are not covered; their winter vacation continues unchanged"
+    ]
   },
   "02-budaun-timing-no-start-date.pdf": {
     "isSchoolOrder": true,
@@ -27,7 +30,8 @@
         "end": "15:00"
       }
     ],
-    "note": "Says only 'till 27 Jan'. Start date must stay null"
+    "note": "Says only 'till 27 Jan'. Start date must stay null",
+    "exceptions": []
   },
   "03-budaun-timing-extension.pdf": {
     "isSchoolOrder": true,
@@ -42,7 +46,8 @@
         "end": "15:00"
       }
     ],
-    "note": "Website title says winter vacation; the order is a timing change"
+    "note": "Website title says winter vacation; the order is a timing change",
+    "exceptions": []
   },
   "04-budaun-timing-second-extension.pdf": {
     "isSchoolOrder": true,
@@ -57,7 +62,8 @@
         "end": "15:00"
       }
     ],
-    "note": ""
+    "note": "",
+    "exceptions": []
   },
   "05-kanpur-closed-9-12.pdf": {
     "isSchoolOrder": true,
@@ -72,7 +78,10 @@
         "end": null
       }
     ],
-    "note": "Exception: pre-scheduled board practicals may run 10:00-14:00"
+    "note": "Exception: pre-scheduled board practicals may run 10:00-14:00",
+    "exceptions": [
+      "Schools with pre-scheduled board practical exams may hold them from 10:00 to 14:00"
+    ]
   },
   "06-kanpur-closed-and-online.pdf": {
     "isSchoolOrder": true,
@@ -93,7 +102,10 @@
         "end": "15:00"
       }
     ],
-    "note": "9-12 online where possible, otherwise in person 10-15"
+    "note": "9-12 online where possible, otherwise in person 10-15",
+    "exceptions": [
+      "Council (परिषदीय) schools are not covered; they follow the Basic Shiksha Parishad's order of 26 Dec 2024"
+    ]
   },
   "07-kanpur-closed-and-online-one-day.pdf": {
     "isSchoolOrder": true,
@@ -114,7 +126,10 @@
         "end": "15:00"
       }
     ],
-    "note": "9-12 online where possible, otherwise in person 10-15"
+    "note": "9-12 online where possible, otherwise in person 10-15",
+    "exceptions": [
+      "Council (परिषदीय) schools are not covered; they follow the Basic Shiksha Parishad's order of 26 Dec 2024"
+    ]
   },
   "08-kanpur-rain-holiday.pdf": {
     "isSchoolOrder": true,
@@ -129,7 +144,10 @@
         "end": null
       }
     ],
-    "note": "Rain, not cold. Online classes optional"
+    "note": "Rain, not cold. Online classes optional",
+    "exceptions": [
+      "Schools may hold online classes"
+    ]
   },
   "09-kanpur-timing-restored.pdf": {
     "isSchoolOrder": true,
@@ -144,7 +162,8 @@
         "end": "15:00"
       }
     ],
-    "note": "No end date. Mentions the old 10-15 timing, which must not be extracted"
+    "note": "No end date. Mentions the old 10-15 timing, which must not be extracted",
+    "exceptions": []
   },
   "10-kanpur-summer-timing.pdf": {
     "isSchoolOrder": true,
@@ -159,7 +178,8 @@
         "end": "12:30"
       }
     ],
-    "note": "Until further orders: no end date"
+    "note": "Until further orders: no end date",
+    "exceptions": []
   },
   "11-gorakhpur-not-a-school-order.pdf": {
     "isSchoolOrder": false,

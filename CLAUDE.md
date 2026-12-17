@@ -24,6 +24,7 @@ cd backend && .venv/bin/python -m pytest -q tests
 python3 samples/fetch.py   # download the sample orders (not committed)
 cd backend && .venv/bin/python spike.py <model-id>   # score Bedrock against samples/labels.json
 cd backend && .venv/bin/python poll.py   # run the Telegram bot locally
+cd backend && .venv/bin/python review.py 01 --demo   # review a sample order and send its alert
 cd backend && sam validate --lint
 cd backend && sam build --use-container   # local Python version doesn't matter
 cd backend && sam deploy

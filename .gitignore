@@ -13,3 +13,5 @@ __pycache__/
 samples/*.pdf
 .subscribers.local.json
 .subscribers.local.json.tmp
+.orders.local.json
+.orders.local.json.tmp

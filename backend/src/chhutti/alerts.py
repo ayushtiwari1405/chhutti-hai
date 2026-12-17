@@ -1,0 +1,130 @@
+"""Turns an approved order into the message a parent receives. Fixed templates only."""
+
+from datetime import date
+
+from .extraction import class_range
+from .texts import DISTRICTS
+
+MONTHS = {
+    "en": "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(),
+    "hi": "जनवरी फ़रवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्टूबर नवंबर दिसंबर".split(),
+}
+
+T = {
+    "en": {
+        "TIMING_CHANGE": "school timings changed",
+        "ONLINE": "classes moving online",
+        "CLOSED": "school holiday for {classes}",
+        "MIXED": "school update",
+        "range": "{start} to {end}",
+        "until": "Until {end}",
+        "from": "From {start}, until further orders",
+        "rule_CLOSED": "closed",
+        "rule_TIMING_CHANGE": "school runs {times}",
+        "rule_ONLINE": "classes online",
+        "rule_ONLINE_fallback": "classes online where possible, otherwise school runs {times}",
+        "times": "{start} to {end}",
+        "official": "Official order: {url}",
+        "test": "🧪 TEST: this is an old order",
+    },
+    "hi": {
+        "TIMING_CHANGE": "स्कूल का समय बदला",
+        "ONLINE": "पढ़ाई ऑनलाइन",
+        "CLOSED": "{classes} की छुट्टी",
+        "MIXED": "स्कूल अपडेट",
+        "range": "{start} से {end}",
+        "until": "{end} तक",
+        "from": "{start} से, अगले आदेश तक",
+        "rule_CLOSED": "छुट्टी",
+        "rule_TIMING_CHANGE": "स्कूल {times}",
+        "rule_ONLINE": "पढ़ाई ऑनलाइन",
+        "rule_ONLINE_fallback": "जहाँ हो सके पढ़ाई ऑनलाइन, नहीं तो स्कूल {times}",
+        "times": "{start} से {end} बजे तक",
+        "official": "सरकारी आदेश: {url}",
+        "test": "🧪 टेस्ट: यह पुराना आदेश है",
+    },
+}
+
+
+def classes_text(value: str, lang: str) -> str:
+    parsed = class_range(value)
+    if len(parsed) != 2:
+        return value
+    low, high = parsed
+    if low is None:
+        return f"Classes up to {high}" if lang == "en" else f"कक्षा {high} तक"
+    if low == 0:
+        return f"Nursery to Class {high}" if lang == "en" else f"नर्सरी से कक्षा {high}"
+    return f"Classes {low}–{high}" if lang == "en" else f"कक्षा {low}–{high}"
+
+
+def time_text(value: str, lang: str) -> str:
+    hour, minute = map(int, value.split(":"))
+    clock = f"{hour % 12 or 12}:{minute:02d}"
+    if lang == "en":
+        return f"{clock} {'AM' if hour < 12 else 'PM'}"
+    if 4 <= hour < 12:
+        period = "सुबह"
+    elif 12 <= hour < 16:
+        period = "दोपहर"
+    elif 16 <= hour < 20:
+        period = "शाम"
+    else:
+        period = "रात"
+    return f"{period} {clock}"
+
+
+def _day(d: date, lang: str, year=True) -> str:
+    text = f"{d.day} {MONTHS[lang][d.month - 1]}"
+    return f"{text} {d.year}" if year else text
+
+
+def dates_text(start: str | None, end: str | None, lang: str) -> str:
+    t = T[lang]
+    a = date.fromisoformat(start) if start else None
+    b = date.fromisoformat(end) if end else None
+    if a and b:
+        if a == b:
+            return _day(a, lang)
+        return t["range"].format(start=_day(a, lang, year=a.year != b.year), end=_day(b, lang))
+    if b:
+        return t["until"].format(end=_day(b, lang))
+    return t["from"].format(start=_day(a, lang))
+
+
+def _rule_text(rule: dict, lang: str) -> str:
+    t = T[lang]
+    action = rule["action"]
+    times = None
+    if rule.get("start") and rule.get("end"):
+        times = t["times"].format(start=time_text(rule["start"], lang), end=time_text(rule["end"], lang))
+    if action == "ONLINE":
+        what = t["rule_ONLINE_fallback"].format(times=times) if times else t["rule_ONLINE"]
+    elif action == "TIMING_CHANGE":
+        what = t["rule_TIMING_CHANGE"].format(times=times)
+    else:
+        what = t["rule_CLOSED"]
+    return f"• {classes_text(rule['classes'], lang)}: {what}"
+
+
+def render(order: dict, lang: str, demo: bool = False) -> str:
+    """The order must already have passed approval.blockers()."""
+    t = T[lang]
+    rules = order["rules"]
+    actions = {r["action"] for r in rules}
+    if actions == {"CLOSED"} and len(rules) == 1:
+        what = t["CLOSED"].format(classes=classes_text(rules[0]["classes"], lang))
+    elif len(actions) == 1 and actions != {"CLOSED"}:
+        what = t[actions.pop()]
+    else:
+        what = t["MIXED"]
+
+    district = DISTRICTS[order["district"]][lang]
+    blocks = [t["test"]] if demo else []
+    blocks.append(f"🏫 {district}: {what}\n{dates_text(order.get('effectiveFrom'), order.get('effectiveTo'), lang)}")
+    blocks.append("\n".join(_rule_text(r, lang) for r in rules))
+    note = order.get("note")
+    if note:
+        blocks.append(f"⚠️ {note[lang]}")
+    blocks.append(t["official"].format(url=order["sourceUrl"]))
+    return "\n\n".join(blocks)
