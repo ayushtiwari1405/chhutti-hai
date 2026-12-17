@@ -19,6 +19,9 @@ Turns district school-closure orders (scanned, often Hindi) into alerts parents 
 ## Commands
 Keep this section current as the scaffold appears.
 ```bash
+cd backend && uv venv --python 3.13 .venv && uv pip install --python .venv/bin/python -r src/requirements.txt pytest
+cd backend && .venv/bin/python -m pytest -q tests
+cd backend && .venv/bin/python spike.py <model-id>   # score Bedrock against samples/labels.json
 cd backend && sam validate --lint
 cd backend && sam build --use-container   # local Python version doesn't matter
 cd backend && sam deploy
