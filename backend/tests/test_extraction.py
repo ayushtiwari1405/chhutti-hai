@@ -96,3 +96,23 @@ def test_extract_rejects_unusable_output(response):
     data = (SAMPLES / "01-lucknow-timing.pdf").read_bytes()
     with pytest.raises(ValueError):
         ex.extract(data, FakeClient(response), "fake")
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("1-8", (1, 8)),
+        ("01 to 08", (1, 8)),
+        ("Classes 1\u20138", (1, 8)),
+        ("09-12", (9, 12)),
+        ("up to 08", (None, 8)),
+        ("upto class 8", (None, 8)),
+        ("Up to Class 12", (None, 12)),
+        ("Nursery-12", (0, 12)),
+        ("nursery to 12", (0, 12)),
+        ("8", ("8",)),
+        ("all", ("all",)),
+    ],
+)
+def test_class_range(text, expected):
+    assert ex.class_range(text) == expected

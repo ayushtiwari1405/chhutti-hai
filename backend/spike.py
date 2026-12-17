@@ -14,18 +14,18 @@ import boto3
 from botocore.config import Config
 
 sys.path.insert(0, str(Path(__file__).parent / "src"))
-from chhutti.extraction import extract, status_for  # noqa: E402
+from chhutti.extraction import class_range, extract, status_for  # noqa: E402
 
 SAMPLES = Path(__file__).parent.parent / "samples"
 
 
 def classes_of(order):
-    return sorted(" ".join(r.get("classes", "").lower().split()) for r in order.get("rules") or [])
+    return {class_range(r.get("classes") or "") for r in order.get("rules") or []}
 
 
 def rules_of(order):
     return sorted(
-        (" ".join(r.get("classes", "").lower().split()), r.get("action"), r.get("start") or "", r.get("end") or "")
+        (str(class_range(r.get("classes") or "")), r.get("action"), r.get("start") or "", r.get("end") or "")
         for r in order.get("rules") or []
     )
 
