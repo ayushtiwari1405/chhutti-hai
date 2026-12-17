@@ -8,7 +8,12 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 from chhutti import extraction as ex  # noqa: E402
 
-SAMPLES = Path(__file__).parents[2] / "samples"
+
+def pdf(pages=1):
+    images = [Image.new("RGB", (827, 1169), "white") for _ in range(pages)]
+    buf = io.BytesIO()
+    images[0].save(buf, "PDF", save_all=True, append_images=images[1:])
+    return buf.getvalue()
 
 
 def order(**changes):
@@ -56,7 +61,7 @@ def test_bad_orders_need_attention(changes):
 
 
 def test_scanned_pdf_becomes_one_jpeg_per_page():
-    images, total = ex.to_images((SAMPLES / "11-gorakhpur-not-a-school-order.pdf").read_bytes())
+    images, total = ex.to_images(pdf(pages=3))
     assert total == len(images) == 3
     for data in images:
         img = Image.open(io.BytesIO(data))
@@ -81,7 +86,7 @@ class FakeClient:
 
 def test_extract_returns_tool_input():
     client = FakeClient({"output": {"message": {"content": [{"toolUse": {"input": order()}}]}}})
-    data = (SAMPLES / "01-lucknow-timing.pdf").read_bytes()
+    data = pdf()
     assert ex.extract(data, client, "fake") == order()
 
 
@@ -93,7 +98,7 @@ def test_extract_returns_tool_input():
     ],
 )
 def test_extract_rejects_unusable_output(response):
-    data = (SAMPLES / "01-lucknow-timing.pdf").read_bytes()
+    data = pdf()
     with pytest.raises(ValueError):
         ex.extract(data, FakeClient(response), "fake")
 

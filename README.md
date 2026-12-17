@@ -31,4 +31,4 @@ _To fill in on Saturday. Development setup is in [docs/SETUP.md](docs/SETUP.md).
 - _Add any others as they are used_
 
 ## Credits and licences
-- Sample orders in `samples/` are public documents from Uttar Pradesh district websites. Sources are listed in [samples/SOURCES.md](samples/SOURCES.md).
+- Sample orders in `samples/` are public documents from Uttar Pradesh district websites, downloaded with `python3 samples/fetch.py` and not redistributed here. Sources are listed in [samples/SOURCES.md](samples/SOURCES.md).
