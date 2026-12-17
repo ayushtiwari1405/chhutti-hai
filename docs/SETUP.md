@@ -3,10 +3,10 @@
 Target: about 45 minutes. Machine: Ubuntu x86_64. Already installed: git, gh, Docker, Node 20, Python 3.14. Missing: AWS CLI, SAM CLI.
 
 ## 1. AWS account
-- [ ] Sign up or sign in at https://aws.amazon.com (new accounts get up to $200 in credits)
-- [ ] Enable MFA on root. Don't create root access keys
-- [ ] Billing → Budgets → create a $10 alert **before deploying anything**
-- [ ] If credits look short: https://www.wemakedevs.org/forms/winter-hacks-credits-request
+- [x] Sign up or sign in at https://aws.amazon.com (new accounts get up to $200 in credits)
+- [x] Enable MFA on root. Don't create root access keys
+- [x] Billing → Budgets → create a $10 alert **before deploying anything**
+- [x] If credits look short: https://www.wemakedevs.org/forms/winter-hacks-credits-request
 
 ## 2. AWS CLI v2
 ```bash
