@@ -1,0 +1,35 @@
+# Chhutti Hai?
+
+Turns district school-closure orders (scanned, often Hindi) into alerts parents can understand. Built for WinterHacks (WeMakeDevs x AWS), Dec 17-20, 2026.
+
+**Deadline: Sunday Dec 20, 23:59 IST. Target submission: Sunday 19:00 IST.**
+
+## Read first
+- `docs/ARCHITECTURE.md` before structural changes (update it in the same change)
+- `docs/PLAN.md` for what to build next and what to cut
+- `docs/SUBMISSION.md` for what judges need
+
+## Stack
+- Backend: Python on AWS Lambda, deployed with AWS SAM (`backend/`)
+- Extraction: multimodal model on Amazon Bedrock, model ID from config
+- Storage: S3 (orders), DynamoDB (extractions, subscribers)
+- Frontend: React + Vite + TypeScript (`frontend/`), hosted on Amplify
+- Alerts: Telegram bot (no SMS, see architecture doc)
+
+## Commands
+Keep this section current as the scaffold appears.
+```bash
+cd backend && sam validate --lint
+cd backend && sam build --use-container   # local Python version doesn't matter
+cd backend && sam deploy
+cd frontend && npm run dev
+cd frontend && npm run build
+```
+
+## Rules for this repo
+- Commit small and often. Never squash, amend published commits, or rewrite history: history that doesn't match the event dates disqualifies the team.
+- Everything is written during the event. Don't copy in code from older projects.
+- Credit any third-party code, data or assets in `README.md`, with its licence.
+- No secrets in the repo (it will be public): AWS keys, Telegram token, admin token.
+- Never send an alert that a human hasn't approved. A wrong "school closed" message is the worst failure this app has.
+- Time-box: if something blocks for over 45 minutes, take the simpler path in `docs/PLAN.md`.

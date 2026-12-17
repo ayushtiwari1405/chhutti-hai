@@ -1,0 +1,93 @@
+# Architecture
+
+## Flow
+
+```mermaid
+flowchart TD
+    A[Operator uploads order<br/>PDF or photo] -->|presigned URL| B[(S3: orders)]
+    B --> C[Lambda: extract]
+    C -->|document or image| D[Bedrock multimodal model]
+    D -->|structured JSON| C
+    C --> E{Schema valid and<br/>fields present?}
+    E -->|yes| F[(DynamoDB: PENDING_REVIEW)]
+    E -->|no / unclear| G[(DynamoDB: NEEDS_ATTENTION)]
+    F --> H[Review screen<br/>original beside extraction]
+    G --> H
+    H -->|operator approves| I[Lambda: notify]
+    I --> J[(DynamoDB: subscribers<br/>by district)]
+    I --> K[Telegram Bot API]
+    K --> L[Parent's phone]
+```
+
+## Components
+
+| Piece | Choice | Why |
+|---|---|---|
+| Infra | AWS SAM, one stack | One command to deploy |
+| API | API Gateway HTTP API + Lambda (Python) | No servers |
+| Extraction | Bedrock Converse API, multimodal model | Reads Hindi scans directly, no separate OCR step |
+| Files | S3, private bucket, presigned URLs | Keeps uploads off the API path |
+| Data | DynamoDB, on-demand | Tiny, predictable access patterns |
+| Frontend | React + Vite + TS on Amplify Hosting | Fast to build and deploy |
+| Alerts | Telegram bot webhook | SMS to Indian numbers needs TRAI DLT registration, which won't clear in 3 days. SNS email is the fallback |
+
+Take the Lambda runtime from the [current supported runtimes](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html), and the model ID from the spike in `SETUP.md`. Don't assume either.
+
+## Data model
+
+**Orders**: PK `orderId`
+```json
+{
+  "orderId": "ulid",
+  "status": "PENDING_REVIEW | NEEDS_ATTENTION | APPROVED | REJECTED",
+  "s3Key": "orders/<id>.pdf",
+  "district": "Lucknow",
+  "state": "Uttar Pradesh",
+  "orderDate": "2026-12-17",
+  "effectiveFrom": "2026-12-18",
+  "effectiveTo": "2026-12-20",
+  "rules": [
+    {"classes": "1-8", "action": "CLOSED"},
+    {"classes": "9-12", "action": "TIMING_CHANGE", "start": "10:00", "end": "15:00"}
+  ],
+  "appliesTo": "all boards, government and private",
+  "issuer": "District Magistrate, Lucknow",
+  "warnings": ["end date is handwritten"],
+  "createdAt": "ISO-8601"
+}
+```
+GSI: `district` + `effectiveFrom`, for "what's in force in my district?"
+
+**Subscribers**: PK `district`, SK `chatId`
+```json
+{"district": "Lucknow", "chatId": "123456", "lang": "hi"}
+```
+
+## API
+
+| Route | Auth | Purpose |
+|---|---|---|
+| `GET /districts/{d}/status` | public | Approved orders in force |
+| `POST /orders/upload-url` | admin | Presigned S3 upload |
+| `GET /orders?status=` | admin | Review queue |
+| `POST /orders/{id}/approve` | admin | Approve (with edits) and notify |
+| `POST /orders/{id}/reject` | admin | Reject |
+| `POST /telegram/webhook` | Telegram secret header | Subscribe / unsubscribe |
+
+## Failure handling
+- Model output is validated against a schema. Invalid or missing district/dates/classes → `NEEDS_ATTENTION`.
+- Nothing is sent before human approval. Don't rely on a model's self-reported confidence.
+- Missing values stay null. The prompt forbids guessing dates or classes.
+- Approve is idempotent (conditional write on status), so a double click doesn't alert twice.
+- Every alert links to the original order.
+
+## Security
+- Admin routes check a token server-side. It is never built into the frontend bundle; the operator types it in.
+- Telegram token and admin token live in SSM Parameter Store.
+- Webhook verifies `X-Telegram-Bot-Api-Secret-Token`.
+- Restrict upload content type and size.
+- Uploaded documents are untrusted input to the model: its output is data only and triggers no actions.
+- Public order links are short-lived presigned URLs, issued for approved orders only.
+
+## Out of scope
+Scraping district websites, SMS/WhatsApp, user accounts, native apps.
