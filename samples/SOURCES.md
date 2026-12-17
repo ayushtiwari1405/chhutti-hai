@@ -1,6 +1,8 @@
 # Sample orders
 
-Real orders published on official Uttar Pradesh district websites (NIC S3WaaS), downloaded unmodified on 17 Dec 2026. They are the work of the issuing offices and are included here only to test extraction. Each site's own content policy applies.
+Real orders published on official Uttar Pradesh district websites (NIC S3WaaS), downloaded unmodified on 17 Dec 2026. They are the work of the issuing offices and are included here only to test extraction. They are not covered by any licence of this repository. Each site's [website policy](https://lucknow.nic.in/website-policies/) says:
+
+> Material featured on this website may be reproduced free of charge after taking proper permission by sending a mail to us. However, the material has to be reproduced accurately and not to be used in a derogatory manner or in a misleading context. Wherever the material is being published or issued to others, the source must be prominently acknowledged.
 
 | File | Source page | PDF |
 |---|---|---|

@@ -16,7 +16,7 @@ Defaults apply unless changed.
 ## Thu 17 night: prove it's possible
 - [ ] Complete `SETUP.md`
 - [ ] First commit and public repo
-- [ ] Collect ~10 real closure orders into `samples/`, with source URLs in `samples/SOURCES.md` (mix: clean PDF, phone photo, timing change, extension of an earlier order)
+- [x] Collect ~10 real closure orders into `samples/`, with source URLs in `samples/SOURCES.md` (mix: clean PDF, phone photo, timing change, extension of an earlier order)
 - [ ] Spike: run them through Bedrock, compare district / dates / classes by hand
 
 **Gate:** 8/10 correct on those three fields → continue. Otherwise try another model, then narrow to typed orders. If still bad, switch to idea #2 (Subah) by Friday noon.
