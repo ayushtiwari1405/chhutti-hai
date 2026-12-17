@@ -1,0 +1,168 @@
+{
+  "01-lucknow-timing.pdf": {
+    "isSchoolOrder": true,
+    "district": "Lucknow",
+    "effectiveFrom": "2023-01-02",
+    "effectiveTo": "2023-01-10",
+    "rules": [
+      {
+        "classes": "1-8",
+        "action": "TIMING_CHANGE",
+        "start": "10:00",
+        "end": "14:00"
+      }
+    ],
+    "note": "Order date is handwritten"
+  },
+  "02-budaun-timing-no-start-date.pdf": {
+    "isSchoolOrder": true,
+    "district": "Budaun",
+    "effectiveFrom": null,
+    "effectiveTo": "2024-01-27",
+    "rules": [
+      {
+        "classes": "up to 12",
+        "action": "TIMING_CHANGE",
+        "start": "10:00",
+        "end": "15:00"
+      }
+    ],
+    "note": "Says only 'till 27 Jan'. Start date must stay null"
+  },
+  "03-budaun-timing-extension.pdf": {
+    "isSchoolOrder": true,
+    "district": "Budaun",
+    "effectiveFrom": "2024-01-29",
+    "effectiveTo": "2024-01-31",
+    "rules": [
+      {
+        "classes": "up to 12",
+        "action": "TIMING_CHANGE",
+        "start": "10:00",
+        "end": "15:00"
+      }
+    ],
+    "note": "Website title says winter vacation; the order is a timing change"
+  },
+  "04-budaun-timing-second-extension.pdf": {
+    "isSchoolOrder": true,
+    "district": "Budaun",
+    "effectiveFrom": "2024-02-02",
+    "effectiveTo": "2024-02-05",
+    "rules": [
+      {
+        "classes": "up to 12",
+        "action": "TIMING_CHANGE",
+        "start": "10:00",
+        "end": "15:00"
+      }
+    ],
+    "note": ""
+  },
+  "05-kanpur-closed-9-12.pdf": {
+    "isSchoolOrder": true,
+    "district": "Kanpur Nagar",
+    "effectiveFrom": "2023-01-09",
+    "effectiveTo": "2023-01-10",
+    "rules": [
+      {
+        "classes": "9-12",
+        "action": "CLOSED",
+        "start": null,
+        "end": null
+      }
+    ],
+    "note": "Exception: pre-scheduled board practicals may run 10:00-14:00"
+  },
+  "06-kanpur-closed-and-online.pdf": {
+    "isSchoolOrder": true,
+    "district": "Kanpur Nagar",
+    "effectiveFrom": "2025-01-07",
+    "effectiveTo": "2025-01-11",
+    "rules": [
+      {
+        "classes": "up to 8",
+        "action": "CLOSED",
+        "start": null,
+        "end": null
+      },
+      {
+        "classes": "9-12",
+        "action": "ONLINE",
+        "start": "10:00",
+        "end": "15:00"
+      }
+    ],
+    "note": "9-12 online where possible, otherwise in person 10-15"
+  },
+  "07-kanpur-closed-and-online-one-day.pdf": {
+    "isSchoolOrder": true,
+    "district": "Kanpur Nagar",
+    "effectiveFrom": "2025-01-13",
+    "effectiveTo": "2025-01-13",
+    "rules": [
+      {
+        "classes": "up to 8",
+        "action": "CLOSED",
+        "start": null,
+        "end": null
+      },
+      {
+        "classes": "9-12",
+        "action": "ONLINE",
+        "start": "10:00",
+        "end": "15:00"
+      }
+    ],
+    "note": "9-12 online where possible, otherwise in person 10-15"
+  },
+  "08-kanpur-rain-holiday.pdf": {
+    "isSchoolOrder": true,
+    "district": "Kanpur Nagar",
+    "effectiveFrom": "2024-09-13",
+    "effectiveTo": "2024-09-13",
+    "rules": [
+      {
+        "classes": "Nursery-12",
+        "action": "CLOSED",
+        "start": null,
+        "end": null
+      }
+    ],
+    "note": "Rain, not cold. Online classes optional"
+  },
+  "09-kanpur-timing-restored.pdf": {
+    "isSchoolOrder": true,
+    "district": "Kanpur Nagar",
+    "effectiveFrom": "2023-02-06",
+    "effectiveTo": null,
+    "rules": [
+      {
+        "classes": "1-8",
+        "action": "TIMING_CHANGE",
+        "start": "09:00",
+        "end": "15:00"
+      }
+    ],
+    "note": "No end date. Mentions the old 10-15 timing, which must not be extracted"
+  },
+  "10-kanpur-summer-timing.pdf": {
+    "isSchoolOrder": true,
+    "district": "Kanpur Nagar",
+    "effectiveFrom": "2023-04-19",
+    "effectiveTo": null,
+    "rules": [
+      {
+        "classes": "1-8",
+        "action": "TIMING_CHANGE",
+        "start": "07:30",
+        "end": "12:30"
+      }
+    ],
+    "note": "Until further orders: no end date"
+  },
+  "11-gorakhpur-not-a-school-order.pdf": {
+    "isSchoolOrder": false,
+    "note": "DM cold-wave letter about road safety and shelters"
+  }
+}
