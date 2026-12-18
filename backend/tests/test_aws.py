@@ -6,9 +6,11 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
+from chhutti.alerts import speech  # noqa: E402
 from chhutti.handlers import api, extract, webhook  # noqa: E402
 from chhutti.store import JsonStore  # noqa: E402
 from chhutti.telegram import TelegramError  # noqa: E402
+from chhutti.voice import Speaker  # noqa: E402
 
 TODAY = date(2026, 12, 18)
 TOKEN = "test-admin-token-123"
@@ -102,11 +104,37 @@ class FakeS3:
 class FakeTg:
     def __init__(self, fail=()):
         self.sent, self.fail = [], set(fail)
+        self.voices, self.voice_fails = [], False
 
     def call(self, method, **params):
         if params.get("chat_id") in self.fail:
             raise TelegramError("blocked")
         self.sent.append((method, params))
+
+    def send_voice(self, chat_id, audio):
+        if self.voice_fails:
+            raise TelegramError("no voice")
+        self.voices.append(("upload", chat_id))
+        return "file-1"
+
+    def texts(self):
+        return [p for method, p in self.sent if method == "sendMessage"]
+
+
+class FakePolly:
+    def __init__(self, fail=False):
+        self.asked, self.fail = [], fail
+
+    def synthesize_speech(self, **request):
+        self.asked.append(request)
+        if self.fail:
+            raise RuntimeError("polly down")
+        return {"AudioStream": Stream()}
+
+
+class Stream:
+    def read(self):
+        return b"mp3"
 
 
 class Deps:
@@ -117,12 +145,16 @@ class Deps:
         self.store.set_subscribed("2", "Lucknow", True)
         self.store.set_lang("1", "hi")
         self.store.set_lang("2", "en")
+        self.polly = FakePolly()
 
     def admin_token(self):
         return TOKEN
 
     def telegram(self):
         return self.tg
+
+    def speaker(self, tg, text_for):
+        return Speaker(self.polly, tg, text_for)
 
     def today(self):
         return TODAY
@@ -378,3 +410,59 @@ def test_unsent_order_cannot_be_withdrawn(deps):
     ready(deps)
     assert follow(deps, "WITHDRAW")[0] == 409
     assert deps.tg.sent == []
+
+
+def test_each_parent_gets_audio_in_their_language(deps):
+    ready(deps)
+    assert approve(deps)[1]["audioFailed"] == 0
+    assert [r["LanguageCode"] for r in deps.polly.asked] == ["hi-IN", "en-IN"]
+    assert deps.tg.voices == [("upload", "1"), ("upload", "2")]
+
+
+def test_audio_is_made_once_per_language_and_the_upload_is_reused(deps):
+    deps.store.set_lang("2", "hi")
+    ready(deps)
+    approve(deps)
+    assert len(deps.polly.asked) == 1 and deps.tg.voices == [("upload", "1")]
+    again = [p for method, p in deps.tg.sent if method == "sendVoice"]
+    assert again == [{"chat_id": "2", "voice": "file-1", "disable_notification": True}]
+
+
+@pytest.mark.parametrize("broken", ["polly", "upload"])
+def test_audio_failure_never_affects_delivery(deps, broken):
+    deps.store.set_lang("2", "hi")
+    deps.polly.fail = broken == "polly"
+    deps.tg.voice_fails = broken == "upload"
+    ready(deps)
+    status, body, _ = approve(deps)
+    assert (status, body["delivered"], body["failed"], body["audioFailed"]) == (200, 2, [], 2)
+    assert deps.orders.items["o1"]["status"] == "SENT"
+    assert len(deps.polly.asked) == 1
+
+
+def test_no_audio_when_the_text_failed(deps):
+    deps.tg = FakeTg(fail={"1", "2"})
+    ready(deps)
+    approve(deps)
+    assert deps.polly.asked == [] and deps.tg.voices == []
+
+
+def test_withdrawals_are_spoken(deps):
+    sent(deps)
+    deps.polly.asked.clear()
+    follow(deps, "WITHDRAW")
+    assert "Please ignore our earlier message" in deps.polly.asked[1]["Text"]
+
+
+@pytest.mark.parametrize("kind, lang, expected", [
+    ("NEW", "en", "Lucknow: school holiday for Classes 1 to 8. 18 Dec to 20 Dec 2026. Classes 1 to 8: closed. "
+                  "The official order link is in the message above."),
+    ("WITHDRAW", "hi", "वापस लिया गया: लखनऊ: कक्षा 1 से 8 की छुट्टी. 18 दिसंबर से 20 दिसंबर 2026. "
+                       "इस बारे में हमारा पिछला संदेश न मानें। अपने स्कूल से पूछ लें."),
+])
+def test_spoken_text_has_no_emoji_links_or_dashes(kind, lang, expected):
+    assert speech(kind, order(sourceUrl="https://x.test/a"), lang) == expected
+
+
+def test_spoken_test_send_says_so():
+    assert speech("CORRECT", order(), "en", demo=True).startswith("This is a test. This is an old order. Correction")

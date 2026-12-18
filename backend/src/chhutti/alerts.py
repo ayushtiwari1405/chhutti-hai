@@ -25,6 +25,9 @@ T = {
         "rule_ONLINE_fallback": "classes online where possible, otherwise school runs {times}",
         "times": "{start} to {end}",
         "official": "Official order: {url}",
+        "to": " to ",
+        "say_test": "This is a test. This is an old order",
+        "say_link": "The official order link is in the message above",
         "test": "🧪 TEST: this is an old order",
         "correction": "✏️ Correction: this replaces our earlier message",
         "withdrawn": "❌ Withdrawn: {title}",
@@ -44,6 +47,9 @@ T = {
         "rule_ONLINE_fallback": "जहाँ हो सके पढ़ाई ऑनलाइन, नहीं तो स्कूल {times}",
         "times": "{start} से {end} बजे तक",
         "official": "सरकारी आदेश: {url}",
+        "to": " से ",
+        "say_test": "यह एक टेस्ट है। यह पुराना आदेश है",
+        "say_link": "सरकारी आदेश का लिंक ऊपर के संदेश में है",
         "test": "🧪 टेस्ट: यह पुराना आदेश है",
         "correction": "✏️ सुधार: यह हमारे पिछले संदेश की जगह लेता है",
         "withdrawn": "❌ वापस लिया गया: {title}",
@@ -163,3 +169,20 @@ def render_follow_up(kind: str, order: dict, lang: str, reason: dict | None = No
             blocks.append(reason[lang])
         blocks.append(t["official"].format(url=order["sourceUrl"]))
     return "\n\n".join(blocks)
+
+
+def speech(kind: str, order: dict, lang: str, reason: dict | None = None, demo: bool = False) -> str:
+    """The spoken form of a NEW, CORRECT or WITHDRAW message: same facts, no emoji or links."""
+    t = T[lang]
+    p = parts(order, lang)
+    lines = [t["say_test"]] if demo else []
+    if kind == "CORRECT":
+        lines.append(t["correction"])
+    if kind == "WITHDRAW":
+        lines += [t["withdrawn"].format(title=p["title"]), p["dates"], t["ignore"], (reason or {}).get(lang)]
+    else:
+        lines += [(reason or {}).get(lang), p["title"], p["dates"], *p["rules"], p["note"], t["say_link"]]
+    text = ". ".join(line.strip().rstrip(".।") for line in lines if line)
+    for mark in ("✏️", "❌", "⚠️", "🏫", "🧪"):
+        text = text.replace(mark, "")
+    return " ".join(text.replace("–", t["to"]).split()) + "."

@@ -88,12 +88,14 @@ export default function FollowUp(props: {
     if (!confirming) return;
     setSending(true);
     try {
-      const done = await api<{ delivered: number; failed: string[] }>(`/orders/${id}/follow-up`, {
+      const done = await api<{ delivered: number; failed: string[]; audioFailed: number }>(`/orders/${id}/follow-up`, {
         token,
         body: confirming.body,
       });
       setResult(
-        `Delivered to ${done.delivered}.` + (done.failed.length ? ` ${done.failed.length} failed.` : ""),
+        `Delivered to ${done.delivered}.` +
+          (done.failed.length ? ` ${done.failed.length} failed.` : "") +
+          (done.audioFailed ? ` ${done.audioFailed} without audio.` : ""),
       );
       choose(undefined);
       if (!demo) await sent();

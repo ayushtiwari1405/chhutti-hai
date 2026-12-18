@@ -27,6 +27,7 @@ flowchart TD
 | API | API Gateway HTTP API + Lambda (Python) | No servers |
 | Extraction | Gemini API (`gemini-3.5-flash-lite`); Claude API or Bedrock by changing the `ModelId` parameter | Reads Hindi scans directly, no separate OCR step. Gemini because Bedrock is refused on our new account and it has a free tier |
 | Files | S3, private bucket, presigned URLs | Keeps uploads off the API path |
+| Voice | Amazon Polly (Kajal, `hi-IN` / `en-IN`) | Each alert is also sent as a voice message; a failure never affects the text |
 | Data | DynamoDB, on-demand | Tiny, predictable access patterns |
 | Frontend | React + Vite + TS on Amplify Hosting | Fast to build and deploy |
 | Alerts | Telegram bot webhook | SMS to Indian numbers needs TRAI DLT registration, which won't clear in 3 days. SNS email is the fallback |

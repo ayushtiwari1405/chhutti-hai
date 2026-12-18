@@ -18,6 +18,7 @@
 | 1:18 | Exception, note in Hindi and English | "This order doesn't cover council schools. The app won't send until parents are told." |
 | 1:32 | Both alert previews, then confirmation with subscriber count | "We see exactly what parents will get, in both languages. No model writes this text." |
 | 1:42 | **Laptop and phone in one shot:** press Send now, phone buzzes | (say nothing; let the phone be heard) |
+| 1:47 | Tap the voice message on the phone, let a few seconds play | (say nothing; Polly's voice is heard) |
 | 1:52 | Open the alert on the phone, tap the official link | "Every alert links back to the official order." |
 | 2:02 | Public page on a phone, switch Hindi to English | "Anyone can check their district. With no order on record it says so, and never claims schools are open." |
 | 2:15 | README architecture diagram | "It's serverless on AWS: Amplify for the site, API Gateway and Lambda, S3 for the orders, DynamoDB, and one SAM template. Reading is done by Gemini, because Bedrock is blocked on our new account." |

@@ -13,10 +13,11 @@ import boto3
 from botocore.config import Config
 
 from .. import approval, params
-from ..alerts import parts, render, render_follow_up
+from ..alerts import parts, render, render_follow_up, speech
 from ..aws_store import DynamoStore, Orders
 from ..telegram import Telegram
 from ..texts import DISTRICTS
+from ..voice import Speaker
 
 TYPES = {"application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png"}
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -149,8 +150,10 @@ def approve(event, deps):
     if not isinstance(version, int) or not deps.orders.lock(item["orderId"], version, deps.now()):
         raise HttpError(409, "the order changed or is being sent; review it again")
     try:
+        tg = deps.telegram()
+        speaker = deps.speaker(tg, lambda lang: speech("NEW", order, lang, demo=demo))
         delivered, failed = approval.send(
-            item["orderId"], order, store=deps.store, tg=deps.telegram(), log=deps.orders.log(),
+            item["orderId"], order, store=deps.store, tg=tg, log=deps.orders.log(), voice=speaker,
             today=deps.today(), demo=demo,
             dates_confirmed=body.get("datesConfirmed") is True,
             no_note_needed=body.get("noNoteNeeded") is True,
@@ -161,7 +164,9 @@ def approve(event, deps):
         deps.orders.unlock(item["orderId"])
     if demo:
         deps.orders.mark_demo_sent(item["orderId"])  # so the link in the test alert opens
-    return reply(200, {"delivered": len(delivered), "failed": [error for _, error in failed]})
+    return reply(200, {
+        "delivered": len(delivered), "failed": [error for _, error in failed], "audioFailed": speaker.failed,
+    })
 
 
 def reject(event, deps):
@@ -282,16 +287,20 @@ def follow_up(event, deps):
                 everyone.append(chat_id)
             deps.orders.save_follow_up(order_id, record, everyone)
 
+        tg = deps.telegram()
+        speaker = deps.speaker(tg, lambda lang: speech(kind, order, lang, reason, demo))
         delivered, failed = approval.deliver(
             recipients, lambda lang: render_follow_up(kind, order, lang, reason, demo),
-            store=deps.store, tg=deps.telegram(), on_delivered=on_delivered,
+            store=deps.store, tg=tg, on_delivered=on_delivered, voice=speaker,
         )
         if not demo and not failed:
             record["done"] = True
             deps.orders.save_follow_up(order_id, record, everyone)
     finally:
         deps.orders.unlock(order_id)
-    return reply(200, {"delivered": len(delivered), "failed": [error for _, error in failed]})
+    return reply(200, {
+        "delivered": len(delivered), "failed": [error for _, error in failed], "audioFailed": speaker.failed,
+    })
 
 
 def districts(event, deps):
@@ -377,6 +386,10 @@ class Deps:
 
     def telegram(self):
         return Telegram(params.get(params.TELEGRAM_TOKEN))
+
+    def speaker(self, tg, text_for):
+        polly = boto3.client("polly", config=Config(connect_timeout=3, read_timeout=6, retries={"total_max_attempts": 1}))
+        return Speaker(polly, tg, text_for)
 
     def today(self):
         return approval.today_ist()

@@ -80,7 +80,8 @@ class Refused(Exception):
     pass
 
 
-def send(order_id, order, *, store, tg, log, today, demo=False, dates_confirmed=False, no_note_needed=False):
+def send(order_id, order, *, store, tg, log, today, demo=False, dates_confirmed=False, no_note_needed=False,
+         voice=None):
     """Deliver to the district's subscribers. Returns (delivered, failed) as lists."""
     reasons = blockers(order, today, demo)
     if missing_dates(order) and not dates_confirmed:
@@ -123,6 +124,8 @@ def send(order_id, order, *, store, tg, log, today, demo=False, dates_confirmed=
         else:
             delivered.append(chat_id)
             save("APPROVED")
+            if voice:
+                voice(chat_id, lang)
     if not failed:
         save("SENT")
     return delivered, failed
@@ -143,7 +146,7 @@ def follow_up_blockers(kind, order, reason, today, demo=False, no_note_needed=Fa
     return found
 
 
-def deliver(recipients, text_for, *, store, tg, on_delivered):
+def deliver(recipients, text_for, *, store, tg, on_delivered, voice=None):
     """Send text_for(lang) to each chat, skipping anyone who has left with /stop."""
     delivered, failed = [], []
     for chat_id in recipients:
@@ -157,4 +160,6 @@ def deliver(recipients, text_for, *, store, tg, on_delivered):
         else:
             delivered.append(chat_id)
             on_delivered(chat_id)
+            if voice:
+                voice(chat_id, lang)
     return delivered, failed

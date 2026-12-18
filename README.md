@@ -14,7 +14,7 @@ Parents and students in affected districts.
 1. An operator uploads the official order (PDF or photo) in the browser.
 2. A Lambda function sends the pages to a multimodal model (Gemini 3.5 Flash-Lite), which extracts district, classes, dates and new timings. If that fails, the operator types the fields in.
 3. The operator checks the fields beside the original, sees both alerts exactly as parents will, and confirms.
-4. Subscribers to that district get the alert on Telegram in Hindi or English, with a link to the source order. The public page shows the same wording.
+4. Subscribers to that district get the alert on Telegram in Hindi or English, with a link to the source order. Each alert also arrives as a voice message, made with Amazon Polly. The public page shows the same wording.
 
 **Reading accuracy:** on 11 real orders from Uttar Pradesh districts, district, dates and classes were all correct for 9 of the 10 school orders, and the one non-school document was rejected. The miss read "up to class 12" as "Nursery to 12". This is a small set, and a person checks every order before anything is sent. Reproduce it with `backend/spike.py gemini-3.5-flash-lite`.
 
@@ -50,6 +50,7 @@ flowchart LR
 | API Gateway (HTTP API) | Routes, CORS, throttling |
 | S3 | Private bucket for uploaded orders, presigned upload and download |
 | DynamoDB | Orders and subscribers |
+| Polly | Speaking each alert in Hindi or English as a Telegram voice message |
 | SSM Parameter Store | Bot token, webhook secret and admin token |
 | Amplify Hosting | The website |
 | SAM / CloudFormation | The whole stack in one template, [backend/template.yaml](backend/template.yaml) |

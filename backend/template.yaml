@@ -102,6 +102,9 @@ Resources:
               Action: [dynamodb:GetItem, dynamodb:Query]
               Resource: !GetAtt SubscribersTable.Arn
             - Effect: Allow
+              Action: polly:SynthesizeSpeech
+              Resource: "*"  # Polly has no resource to scope to
+            - Effect: Allow
               Action: [s3:GetObject, s3:PutObject]
               Resource: !Sub arn:${AWS::Partition}:s3:::chhutti-orders-${AWS::AccountId}-${AWS::Region}/orders/*
             - Effect: Allow

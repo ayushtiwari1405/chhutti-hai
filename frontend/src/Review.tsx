@@ -301,7 +301,7 @@ function Editor(props: {
     if (!confirming || !item) return;
     setSending(true);
     try {
-      const sent = await api<{ delivered: number; failed: string[] }>(`/orders/${id}/approve`, {
+      const sent = await api<{ delivered: number; failed: string[]; audioFailed: number }>(`/orders/${id}/approve`, {
         token,
         body: {
           order: confirming.payload,
@@ -313,7 +313,8 @@ function Editor(props: {
       });
       setResult(
         `Delivered to ${sent.delivered}.` +
-          (sent.failed.length ? ` ${sent.failed.length} failed. Send again to retry them.` : ""),
+          (sent.failed.length ? ` ${sent.failed.length} failed. Send again to retry them.` : "") +
+          (sent.audioFailed ? ` ${sent.audioFailed} without audio.` : ""),
       );
       if (!confirming.demo) await load();
     } catch (e) {
