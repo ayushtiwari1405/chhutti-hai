@@ -33,13 +33,17 @@ def main():
     if len(env["ADMIN_TOKEN"]) < 16 or not env["ADMIN_TOKEN"].isascii():
         sys.exit("ADMIN_TOKEN must be at least 16 ASCII characters")
 
+    secrets = dict(SECRETS)
+    if env.get("ANTHROPIC_API_KEY"):  # only needed for automatic reading with Claude
+        secrets["ANTHROPIC_API_KEY"] = params.ANTHROPIC_KEY
+
     session = boto3.Session(profile_name=env.get("AWS_PROFILE"), region_name=env.get("AWS_REGION", "ap-south-1"))
     stack = sys.argv[1] if len(sys.argv) > 1 else "chhutti"
     described = session.client("cloudformation").describe_stacks(StackName=stack)["Stacks"][0]
     url = next(o["OutputValue"] for o in described["Outputs"] if o["OutputKey"] == "ApiUrl")
 
     ssm = session.client("ssm")
-    for name, parameter in SECRETS.items():
+    for name, parameter in secrets.items():
         ssm.put_parameter(Name=parameter, Value=env[name], Type="SecureString", Overwrite=True)
         print(f"stored {parameter}")
 

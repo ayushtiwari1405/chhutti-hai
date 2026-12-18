@@ -1,3 +1,5 @@
+import json
+from types import SimpleNamespace
 import io
 import sys
 from pathlib import Path
@@ -121,3 +123,30 @@ def test_extract_rejects_unusable_output(response):
 )
 def test_class_range(text, expected):
     assert ex.class_range(text) == expected
+
+
+class FakeClaude:
+    def __init__(self, stop_reason="end_turn", text="{}"):
+        self.beta = self.messages = self
+        self.response = SimpleNamespace(stop_reason=stop_reason, content=[SimpleNamespace(type="text", text=text)])
+
+    def create(self, **request):
+        self.request = request
+        return self.response
+
+
+def test_claude_ids_use_the_claude_api():
+    client = FakeClaude(text=json.dumps(order()))
+    image = io.BytesIO()
+    Image.new("RGB", (10, 10)).save(image, "PNG")
+    assert ex.extract(image.getvalue(), client, "claude-opus-5-5") == order()
+    assert client.request["output_config"]["format"]["schema"] is ex.SCHEMA
+    assert client.request["messages"][0]["content"][0]["source"]["media_type"] == "image/jpeg"
+
+
+@pytest.mark.parametrize("stop_reason", ["refusal", "max_tokens"])
+def test_claude_stopping_early_is_an_error(stop_reason):
+    image = io.BytesIO()
+    Image.new("RGB", (10, 10)).save(image, "PNG")
+    with pytest.raises(ValueError):
+        ex.extract(image.getvalue(), FakeClaude(stop_reason), "claude-opus-5-5")

@@ -242,10 +242,10 @@ class Body:
 def test_failed_reading_becomes_manual_entry(model_id):
     orders = MemoryOrders()
     orders.create("o1", "orders/o1.pdf", None)
-    extract.process("orders/o1.pdf", orders=orders, s3=Body(), bucket="b", bedrock=None, model_id=model_id)
+    extract.process("orders/o1.pdf", orders=orders, s3=Body(), bucket="b", client_for=lambda m: None, model_id=model_id)
     assert orders.items["o1"]["status"] == "NEEDS_ATTENTION"
     assert orders.items["o1"]["order"]["warnings"][0].startswith("automatic reading unavailable")
-    extract.process("orders/o1.pdf", orders=orders, s3=None, bucket="b", bedrock=None, model_id=model_id)
+    extract.process("orders/o1.pdf", orders=orders, s3=None, bucket="b", client_for=None, model_id=model_id)
     assert orders.items["o1"]["version"] == 2
 
 

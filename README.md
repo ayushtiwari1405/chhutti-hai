@@ -77,7 +77,7 @@ sam deploy --stack-name chhutti --resolve-s3 --capabilities CAPABILITY_IAM
 
 Open the site's `#/review` page and enter your `ADMIN_TOKEN`. To try it with real orders, run `python3 samples/fetch.py` from the repo root and upload a file from `samples/`. The samples are old, so tick **Test send**.
 
-To turn on automatic reading, redeploy with `--parameter-overrides BedrockModelId=<model or inference profile ID>`.
+To turn on automatic reading, redeploy with `--parameter-overrides ModelId=claude-opus-5-5` after putting `ANTHROPIC_API_KEY` in `.env` and rerunning `setup_aws.py`. A Bedrock model or inference profile ID works too, as `ModelId=<ID>`.
 
 To remove everything, empty the `chhutti-orders-*` bucket, then run `sam delete --stack-name chhutti`.
 

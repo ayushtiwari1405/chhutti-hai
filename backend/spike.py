@@ -1,7 +1,7 @@
-"""Run the sample orders through Bedrock and score them against samples/labels.json.
+"""Run the sample orders through a model and score them against samples/labels.json.
 
-Usage (from backend/):  .venv/bin/python spike.py <bedrock-model-id> [filename-substring]
-Region and profile come from AWS_REGION / AWS_PROFILE.
+Usage (from backend/):  .venv/bin/python spike.py <model-id> [filename-substring]
+claude-... IDs use ANTHROPIC_API_KEY from .env; Bedrock IDs use AWS_REGION / AWS_PROFILE.
 """
 
 import json
@@ -10,10 +10,12 @@ import sys
 import time
 from pathlib import Path
 
+import anthropic
 import boto3
 from botocore.config import Config
 
 sys.path.insert(0, str(Path(__file__).parent / "src"))
+from chhutti.console import read_env  # noqa: E402
 from chhutti.extraction import class_range, extract, status_for  # noqa: E402
 
 SAMPLES = Path(__file__).parent.parent / "samples"
@@ -35,11 +37,17 @@ def main():
         sys.exit(__doc__)
     model_id = sys.argv[1]
     only = sys.argv[2] if len(sys.argv) > 2 else ""
-    client = boto3.client(
-        "bedrock-runtime",
-        region_name=os.environ.get("AWS_REGION", "ap-south-1"),
-        config=Config(read_timeout=120, retries={"max_attempts": 6, "mode": "adaptive"}),
-    )
+    if model_id.startswith("claude-"):
+        key = read_env(SAMPLES.parent / ".env").get("ANTHROPIC_API_KEY")
+        if not key:
+            sys.exit("ANTHROPIC_API_KEY is not set in .env")
+        client = anthropic.Anthropic(api_key=key, timeout=120)
+    else:
+        client = boto3.client(
+            "bedrock-runtime",
+            region_name=os.environ.get("AWS_REGION", "ap-south-1"),
+            config=Config(read_timeout=120, retries={"max_attempts": 6, "mode": "adaptive"}),
+        )
     labels = json.loads((SAMPLES / "labels.json").read_text())
     passed = orders = 0
     for name, want in labels.items():

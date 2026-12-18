@@ -1,6 +1,11 @@
-"""Read a school-closure order (PDF or photo) into structured data with Bedrock."""
+"""Read a school-closure order (PDF or photo) into structured data.
 
+Model IDs starting "claude-" go to the Claude API; anything else is treated as a Bedrock ID.
+"""
+
+import base64
 import io
+import json
 import re
 from datetime import date
 
@@ -19,6 +24,7 @@ def _nullable(description):
 
 SCHEMA = {
     "type": "object",
+    "additionalProperties": False,
     "properties": {
         "isSchoolOrder": {
             "type": "boolean",
@@ -33,6 +39,7 @@ SCHEMA = {
             "type": "array",
             "items": {
                 "type": "object",
+                "additionalProperties": False,
                 "properties": {
                     "classes": {
                         "type": "string",
@@ -65,7 +72,7 @@ SCHEMA = {
 }
 
 PROMPT = """The images are the pages of one document from an Indian district administration, usually in Hindi.
-Extract what it orders for schools and record it with the record_order tool.
+Extract what it orders for schools.
 
 - Use only what is written in the document. Never guess or infer a date, class or time. If it is not written, use null.
 - The issue date is not the start date. If the order says only "till <date>", effectiveFrom is null.
@@ -105,8 +112,7 @@ def to_images(data: bytes) -> tuple[list[bytes], int]:
     return out, total
 
 
-def extract(data: bytes, client, model_id: str) -> dict:
-    images, total = to_images(data)
+def _ask_bedrock(images: list[bytes], client, model_id: str) -> dict:
     content = [{"image": {"format": "jpeg", "source": {"bytes": b}}} for b in images]
     content.append({"text": PROMPT})
     response = client.converse(
@@ -126,10 +132,36 @@ def extract(data: bytes, client, model_id: str) -> dict:
         raise ValueError("model output was truncated")
     for block in response["output"]["message"]["content"]:
         if "toolUse" in block:
-            result = block["toolUse"]["input"]
-            break
-    else:
+            return block["toolUse"]["input"]
+    raise ValueError("model returned no structured output")
+
+
+def _ask_claude(images: list[bytes], client, model_id: str) -> dict:
+    content = [
+        {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(b).decode()}}
+        for b in images
+    ]
+    content.append({"type": "text", "text": PROMPT})
+    response = client.beta.messages.create(
+        model=model_id,
+        max_tokens=16000,
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
+        messages=[{"role": "user", "content": content}],
+    )
+    if response.stop_reason != "end_turn":
+        raise ValueError(f"model stopped early: {response.stop_reason}")
+    text = next((block.text for block in response.content if block.type == "text"), None)
+    if text is None:
         raise ValueError("model returned no structured output")
+    return json.loads(text)
+
+
+def extract(data: bytes, client, model_id: str) -> dict:
+    images, total = to_images(data)
+    ask = _ask_claude if model_id.startswith("claude-") else _ask_bedrock
+    result = ask(images, client, model_id)
     if total > MAX_PAGES and isinstance(result.get("warnings"), list):
         result["warnings"].append(f"only the first {MAX_PAGES} of {total} pages were read")
     return result

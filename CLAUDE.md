@@ -22,13 +22,13 @@ Keep this section current as the scaffold appears.
 cd backend && uv venv --python 3.13 .venv && uv pip install --python .venv/bin/python -r src/requirements.txt pytest
 cd backend && .venv/bin/python -m pytest -q tests
 python3 samples/fetch.py   # download the sample orders (not committed)
-cd backend && .venv/bin/python spike.py <model-id>   # score Bedrock against samples/labels.json
+cd backend && .venv/bin/python spike.py <model-id>   # score a model (claude-opus-5-5) against samples/labels.json
 cd backend && .venv/bin/python poll.py   # run the Telegram bot locally
 cd backend && .venv/bin/python review.py 01 --demo   # review a sample order and send its alert
 cd backend && sam validate --lint
 cd backend && sam build --use-container   # local Python version doesn't matter
 cd backend && sam deploy --stack-name chhutti --resolve-s3 --capabilities CAPABILITY_IAM --region ap-south-1
-cd backend && sam deploy --stack-name chhutti --resolve-s3 --capabilities CAPABILITY_IAM --region ap-south-1 --parameter-overrides BedrockModelId=<id>   # turn automatic reading on
+cd backend && sam deploy --stack-name chhutti --resolve-s3 --capabilities CAPABILITY_IAM --region ap-south-1 --parameter-overrides ModelId=claude-opus-5-5   # turn automatic reading on
 cd backend && .venv/bin/python setup_aws.py   # store secrets in SSM, set the Telegram webhook, save API_URL
 cd backend && .venv/bin/python admin.py upload <file>   # then: admin.py list, admin.py review <id> [--demo]
 cd frontend && VITE_API_URL=$(grep '^API_URL=' ../.env | cut -d= -f2-) npm run dev

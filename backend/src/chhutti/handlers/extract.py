@@ -4,9 +4,11 @@ import os
 from pathlib import PurePosixPath
 from urllib.parse import unquote_plus
 
+import anthropic
 import boto3
 from botocore.config import Config
 
+from .. import params
 from ..aws_store import Orders
 from ..extraction import extract, status_for
 
@@ -19,11 +21,20 @@ def blank(warning: str) -> dict:
     }
 
 
-def read(data: bytes, client, model_id: str) -> tuple[dict, str]:
+def make_client(model_id: str):
+    # One attempt, well inside the Lambda's 120 s, so a hang is still recorded for manual entry.
+    if model_id.startswith("claude-"):
+        return anthropic.Anthropic(api_key=params.get(params.ANTHROPIC_KEY), timeout=90, max_retries=0)
+    return boto3.client("bedrock-runtime", config=Config(
+        connect_timeout=10, read_timeout=90, retries={"total_max_attempts": 1},
+    ))
+
+
+def read(data: bytes, client_for, model_id: str) -> tuple[dict, str]:
     if not model_id:
         return blank("automatic reading unavailable: no model is configured"), "NEEDS_ATTENTION"
     try:
-        order = extract(data, client, model_id)
+        order = extract(data, client_for(model_id), model_id)
         return order | {"note": None}, status_for(order)
     except Exception as error:
         reason = getattr(error, "response", {}).get("Error", {}).get("Code") or type(error).__name__
@@ -31,24 +42,20 @@ def read(data: bytes, client, model_id: str) -> tuple[dict, str]:
         return blank(f"automatic reading unavailable: {reason}"), "NEEDS_ATTENTION"
 
 
-def process(key: str, *, orders, s3, bucket, bedrock, model_id):
+def process(key: str, *, orders, s3, bucket, client_for, model_id):
     order_id = PurePosixPath(key).stem
     item = orders.get(order_id)
     if not item or item["s3Key"] != key or item["status"] != "UPLOADING":
         return
     data = s3.get_object(Bucket=bucket, Key=key)["Body"].read()
-    order, status = read(data, bedrock, model_id)
+    order, status = read(data, client_for, model_id)
     orders.save_extraction(order_id, order, status)
 
 
 def handler(event, context):
     orders = Orders(boto3.resource("dynamodb").Table(os.environ["ORDERS_TABLE"]))
-    bedrock = boto3.client("bedrock-runtime", config=Config(
-        # One attempt, well inside the Lambda's 120 s, so a hang is still recorded for manual entry.
-        connect_timeout=10, read_timeout=90, retries={"total_max_attempts": 1},
-    ))
     for record in event["Records"]:
         process(
             unquote_plus(record["s3"]["object"]["key"]), orders=orders, s3=boto3.client("s3"),
-            bucket=record["s3"]["bucket"]["name"], bedrock=bedrock, model_id=os.environ.get("BEDROCK_MODEL_ID", ""),
+            bucket=record["s3"]["bucket"]["name"], client_for=make_client, model_id=os.environ.get("MODEL_ID", ""),
         )

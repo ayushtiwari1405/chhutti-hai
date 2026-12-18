@@ -1,3 +1,4 @@
 boto3>=1.40,<2
+anthropic>=2.22,<3
 pypdfium2>=4.30,<6
 pillow>=11,<13

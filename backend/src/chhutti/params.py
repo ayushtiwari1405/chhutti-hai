@@ -7,6 +7,7 @@ import boto3
 TELEGRAM_TOKEN = "/chhutti/telegram-token"
 WEBHOOK_SECRET = "/chhutti/webhook-secret"
 ADMIN_TOKEN = "/chhutti/admin-token"
+ANTHROPIC_KEY = "/chhutti/anthropic-key"
 
 
 @lru_cache

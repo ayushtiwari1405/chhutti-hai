@@ -25,7 +25,7 @@ flowchart TD
 |---|---|---|
 | Infra | AWS SAM, one stack | One command to deploy |
 | API | API Gateway HTTP API + Lambda (Python) | No servers |
-| Extraction | Bedrock Converse API, multimodal model | Reads Hindi scans directly, no separate OCR step |
+| Extraction | Claude API (Claude Opus 5.5), or Bedrock Converse for a Bedrock model ID | Reads Hindi scans directly, no separate OCR step. Claude API because Bedrock is refused on our new account |
 | Files | S3, private bucket, presigned URLs | Keeps uploads off the API path |
 | Data | DynamoDB, on-demand | Tiny, predictable access patterns |
 | Frontend | React + Vite + TS on Amplify Hosting | Fast to build and deploy |
@@ -100,7 +100,8 @@ One item per followed district, plus one item per chat for its language. A chat 
 
 ## Security
 - Admin routes check a token server-side. It is never built into the frontend bundle; the operator types it in.
-- Telegram token, webhook secret and admin token are SSM SecureStrings, read by the Lambdas at runtime.
+- Order images are sent to the Claude API (Anthropic) when a claude model ID is set. They are public government orders.
+- Claude API key, Telegram token, webhook secret and admin token are SSM SecureStrings, read by the Lambdas at runtime.
 - Webhook verifies `X-Telegram-Bot-Api-Secret-Token`.
 - Restrict upload content type and size.
 - Uploaded documents are untrusted input to the model: its output is data only and triggers no actions.
