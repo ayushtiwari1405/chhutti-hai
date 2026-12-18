@@ -27,7 +27,9 @@ cd backend && .venv/bin/python poll.py   # run the Telegram bot locally
 cd backend && .venv/bin/python review.py 01 --demo   # review a sample order and send its alert
 cd backend && sam validate --lint
 cd backend && sam build --use-container   # local Python version doesn't matter
-cd backend && sam deploy
+cd backend && sam deploy --stack-name chhutti --resolve-s3 --capabilities CAPABILITY_IAM --region ap-south-1
+cd backend && .venv/bin/python setup_aws.py   # store secrets in SSM, set the Telegram webhook, save API_URL
+cd backend && .venv/bin/python admin.py upload <file>   # then: admin.py list, admin.py review <id> [--demo]
 cd frontend && npm run dev
 cd frontend && npm run build
 ```

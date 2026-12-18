@@ -61,7 +61,9 @@ Take the Lambda runtime from the [current supported runtimes](https://docs.aws.a
 ```
 `action` is one of `CLOSED`, `TIMING_CHANGE`, `ONLINE`. For `ONLINE`, `start`/`end` are the in-person fallback hours (real orders say "online where possible, otherwise 10 to 3"), or null.
 
-GSI: `district` + `effectiveFrom`, for "what's in force in my district?"
+GSI: `district` + `createdAt`, for "what's in force in my district?". `district` is set when sending starts, so only sent orders are indexed.
+
+The extracted or typed fields are stored as JSON text (`orderJson`). Status goes `UPLOADING → PENDING_REVIEW | NEEDS_ATTENTION → APPROVED (sending) → SENT`, or `REJECTED`. `version` and a `sendingUntil` lock stop double sends.
 
 **Subscribers**: PK `district`, SK `chatId`
 One item per followed district, plus one item per chat for its language. A chat can follow several districts.
@@ -77,6 +79,9 @@ One item per followed district, plus one item per chat for its language. A chat 
 | `GET /districts/{d}/status` | public | Approved orders in force |
 | `POST /orders/upload-url` | admin | Presigned S3 upload |
 | `GET /orders?status=` | admin | Review queue |
+| `GET /orders/{id}` | admin | Order and a short-lived file link |
+| `POST /orders/{id}/preview` | admin | Blockers and alert texts; sends nothing |
+| `GET /orders/{id}/source` | public | Redirect to the original, once approved or test-sent |
 | `POST /orders/{id}/approve` | admin | Approve (with edits) and notify |
 | `POST /orders/{id}/reject` | admin | Reject |
 | `POST /telegram/webhook` | Telegram secret header | Subscribe / unsubscribe |
@@ -86,18 +91,19 @@ One item per followed district, plus one item per chat for its language. A chat 
 - The model reports `isSchoolOrder`. Cold-wave letters that don't change anything for schools → `NEEDS_ATTENTION`.
 - Model output is validated against a schema. Invalid or missing district/dates/classes → `NEEDS_ATTENTION`.
 - Nothing is sent before human approval. Orders with `exceptions` need a reviewer's note in both languages (or an explicit waiver). Expired orders, and open-ended orders that started over 30 days ago, can't be sent outside demo mode. Checks live in `approval.py`; alert text comes from fixed templates in `alerts.py`, never from the model.
-- Nothing is sent before human approval. Don't rely on a model's self-reported confidence.
+- Don't rely on a model's self-reported confidence.
 - Missing values stay null. The prompt forbids guessing dates or classes.
 - Approve is idempotent (conditional write on status), so a double click doesn't alert twice.
 - Every alert links to the original order.
+- If Bedrock is refused, fails or isn't configured, the order is saved as `NEEDS_ATTENTION` with empty fields and the operator types them in with `backend/admin.py`.
 
 ## Security
 - Admin routes check a token server-side. It is never built into the frontend bundle; the operator types it in.
-- Telegram token and admin token live in SSM Parameter Store.
+- Telegram token, webhook secret and admin token are SSM SecureStrings, read by the Lambdas at runtime.
 - Webhook verifies `X-Telegram-Bot-Api-Secret-Token`.
 - Restrict upload content type and size.
 - Uploaded documents are untrusted input to the model: its output is data only and triggers no actions.
-- Public order links are short-lived presigned URLs, issued for approved orders only.
+- Alerts link to the official URL the operator typed, or else to our stable `/orders/{id}/source`, which signs a fresh short-lived S3 URL on each click.
 
 ## Out of scope
 Scraping district websites, SMS/WhatsApp, user accounts, native apps.

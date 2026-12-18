@@ -1,6 +1,6 @@
 # Feature: AWS backend (SAM stack)
 
-**Status:** Approved
+**Status:** Implemented
 **Date:** 2026-12-18
 **Owner:** Ayush
 
@@ -38,13 +38,13 @@ parent ──> GET /orders/{id}/source ──> official URL, or a freshly signed
 ```
 - `chhutti/handlers/{api,extract,webhook}.py`: thin Lambda entry points.
 - `chhutti/aws_store.py`: DynamoDB versions of `JsonStore` and `OrderLog` with the same methods, so `bot.py` and `approval.send` are reused as they are.
-- `chhutti/secrets.py`: reads SSM once per container.
+- `chhutti/params.py`: reads SSM once per container.
 - The review screen's printing and editing move out of `review.py` so `admin.py` shares them. `review.py` and `poll.py` keep working locally.
 - Sending happens inside the approve request. Alternative: a queue and a sender Lambda. Rejected: more parts than a demo-sized list needs.
 - Lambda Python 3.13, matching the local environment. Built with `sam build --use-container` (Pillow and pypdfium2 are native).
 
 ## 5. Data
-**Orders** (PK `orderId`): `status`, `s3Key`, `sourceUrl` (only what the operator typed, never model output), `order` (the extracted or typed fields), `version`, `delivered`, `demoSentAt`, `sendingUntil`, `createdAt`, and `district` + `effectiveFrom` at the top level for the GSI (only when both are set).
+**Orders** (PK `orderId`): `status`, `s3Key`, `sourceUrl` (only what the operator typed, never model output), `order` (the extracted or typed fields), `version`, `delivered`, `demoSentAt`, `sendingUntil`, `createdAt`, and `district` at the top level for the GSI (set when sending starts).
 
 Status: `UPLOADING → PENDING_REVIEW | NEEDS_ATTENTION → APPROVED → SENT`, or `REJECTED`. `APPROVED` means sending started and can be retried.
 
@@ -94,4 +94,8 @@ Back to local: `deleteWebhook`. Remove everything: empty the bucket, then `sam d
 - When the account will be verified for Bedrock.
 
 ## 12. Implementation notes
-_After building._
+Built on 2026-12-18. Differences from the plan:
+- The district index sorts on `createdAt`, because an order may have no start date.
+- `secrets.py` is named `params.py` to avoid confusion with Python's `secrets` module.
+
+Verified against the deployed stack with a fake subscriber: auth, upload, S3 trigger, manual-entry fallback, preview, demo and real approve paths, version check, reject, source redirect, public status. Not yet verified: delivery to a real phone, the webhook with a real Telegram update, and reading with Bedrock.

@@ -1,0 +1,158 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Chhutti Hai - school closure orders to parent alerts
+
+Parameters:
+  BedrockModelId:
+    Type: String
+    Default: ""
+    Description: Model or inference profile ID. Empty means orders are typed in by hand.
+
+Globals:
+  Function:
+    Runtime: python3.13
+    CodeUri: src/
+    MemorySize: 512
+    Timeout: 29
+
+Resources:
+  OrdersBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub chhutti-orders-${AWS::AccountId}-${AWS::Region}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+
+  OrdersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: orderId, AttributeType: S }
+        - { AttributeName: district, AttributeType: S }
+        - { AttributeName: createdAt, AttributeType: S }
+      KeySchema:
+        - { AttributeName: orderId, KeyType: HASH }
+      GlobalSecondaryIndexes:
+        - IndexName: district
+          KeySchema:
+            - { AttributeName: district, KeyType: HASH }
+            - { AttributeName: createdAt, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+
+  SubscribersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: district, AttributeType: S }
+        - { AttributeName: chatId, AttributeType: S }
+      KeySchema:
+        - { AttributeName: district, KeyType: HASH }
+        - { AttributeName: chatId, KeyType: RANGE }
+
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: chhutti.handlers.api.handler
+      Environment:
+        Variables:
+          ORDERS_TABLE: !Ref OrdersTable
+          SUBSCRIBERS_TABLE: !Ref SubscribersTable
+          BUCKET: !Sub chhutti-orders-${AWS::AccountId}-${AWS::Region}
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:Scan, dynamodb:Query]
+              Resource: [!GetAtt OrdersTable.Arn, !Sub "${OrdersTable.Arn}/index/district"]
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:Query]
+              Resource: !GetAtt SubscribersTable.Arn
+            - Effect: Allow
+              Action: [s3:GetObject, s3:PutObject]
+              Resource: !Sub arn:${AWS::Partition}:s3:::chhutti-orders-${AWS::AccountId}-${AWS::Region}/orders/*
+            - Effect: Allow
+              Action: ssm:GetParameter
+              Resource:
+                - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/chhutti/admin-token
+                - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/chhutti/telegram-token
+      Events:
+        UploadUrl: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /orders/upload-url } }
+        ListOrders: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: /orders } }
+        GetOrder: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: "/orders/{id}" } }
+        Preview: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/orders/{id}/preview" } }
+        Approve: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/orders/{id}/approve" } }
+        Reject: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/orders/{id}/reject" } }
+        Source: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: "/orders/{id}/source" } }
+        Status: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: "/districts/{d}/status" } }
+
+  ExtractFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: chhutti.handlers.extract.handler
+      MemorySize: 1024
+      Timeout: 120
+      Environment:
+        Variables:
+          ORDERS_TABLE: !Ref OrdersTable
+          BEDROCK_MODEL_ID: !Ref BedrockModelId
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource: !GetAtt OrdersTable.Arn
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub arn:${AWS::Partition}:s3:::chhutti-orders-${AWS::AccountId}-${AWS::Region}/orders/*
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource:
+                - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/*
+                - !Sub arn:${AWS::Partition}:bedrock:*:${AWS::AccountId}:inference-profile/*
+      Events:
+        Uploaded:
+          Type: S3
+          Properties:
+            Bucket: !Ref OrdersBucket
+            Events: s3:ObjectCreated:*
+            Filter:
+              S3Key:
+                Rules:
+                  - { Name: prefix, Value: orders/ }
+
+  WebhookFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: chhutti.handlers.webhook.handler
+      Environment:
+        Variables:
+          SUBSCRIBERS_TABLE: !Ref SubscribersTable
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem]
+              Resource: !GetAtt SubscribersTable.Arn
+            - Effect: Allow
+              Action: ssm:GetParameter
+              Resource:
+                - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/chhutti/webhook-secret
+                - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/chhutti/telegram-token
+      Events:
+        Telegram: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /telegram/webhook } }
+
+Outputs:
+  ApiUrl:
+    Value: !Sub https://${Api}.execute-api.${AWS::Region}.amazonaws.com

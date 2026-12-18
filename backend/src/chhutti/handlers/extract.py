@@ -1,0 +1,51 @@
+"""Runs when a file lands in S3. A failed reading is recorded for manual entry, never raised."""
+
+import os
+from pathlib import PurePosixPath
+from urllib.parse import unquote_plus
+
+import boto3
+from botocore.config import Config
+
+from ..aws_store import Orders
+from ..extraction import extract, status_for
+
+
+def blank(warning: str) -> dict:
+    return {
+        "isSchoolOrder": True, "district": None, "effectiveFrom": None, "effectiveTo": None,
+        "rules": [{"classes": "", "action": "CLOSED", "start": None, "end": None}],
+        "exceptions": [], "note": None, "warnings": [warning],
+    }
+
+
+def read(data: bytes, client, model_id: str) -> tuple[dict, str]:
+    if not model_id:
+        return blank("automatic reading unavailable: no model is configured"), "NEEDS_ATTENTION"
+    try:
+        order = extract(data, client, model_id)
+        return order | {"note": None}, status_for(order)
+    except Exception as error:
+        reason = getattr(error, "response", {}).get("Error", {}).get("Code") or type(error).__name__
+        print(f"extraction failed: {reason}")
+        return blank(f"automatic reading unavailable: {reason}"), "NEEDS_ATTENTION"
+
+
+def process(key: str, *, orders, s3, bucket, bedrock, model_id):
+    order_id = PurePosixPath(key).stem
+    item = orders.get(order_id)
+    if not item or item["s3Key"] != key or item["status"] != "UPLOADING":
+        return
+    data = s3.get_object(Bucket=bucket, Key=key)["Body"].read()
+    order, status = read(data, bedrock, model_id)
+    orders.save_extraction(order_id, order, status)
+
+
+def handler(event, context):
+    orders = Orders(boto3.resource("dynamodb").Table(os.environ["ORDERS_TABLE"]))
+    bedrock = boto3.client("bedrock-runtime", config=Config(read_timeout=90, retries={"max_attempts": 2}))
+    for record in event["Records"]:
+        process(
+            unquote_plus(record["s3"]["object"]["key"]), orders=orders, s3=boto3.client("s3"),
+            bucket=record["s3"]["bucket"]["name"], bedrock=bedrock, model_id=os.environ.get("BEDROCK_MODEL_ID", ""),
+        )
