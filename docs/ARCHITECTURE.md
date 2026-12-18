@@ -96,7 +96,7 @@ One item per followed district, plus one item per chat for its language. A chat 
 - Missing values stay null. The prompt forbids guessing dates or classes.
 - Approve is idempotent (conditional write on status), so a double click doesn't alert twice.
 - Every alert links to the original order.
-- If Bedrock is refused, fails or isn't configured, the order is saved as `NEEDS_ATTENTION` with empty fields and the operator types them in with `backend/admin.py`.
+- If the model call is refused, fails or isn't configured, the order is saved as `NEEDS_ATTENTION` with empty fields and the operator types them in with `backend/admin.py`.
 
 ## Security
 - Admin routes check a token server-side. It is never built into the frontend bundle; the operator types it in.
