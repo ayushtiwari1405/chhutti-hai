@@ -33,6 +33,7 @@ cd backend && .venv/bin/python setup_aws.py   # store secrets in SSM, set the Te
 cd backend && .venv/bin/python admin.py upload <file>   # then: admin.py list, admin.py review <id> [--demo]
 cd frontend && npm run dev
 cd frontend && npm run build
+cd backend && .venv/bin/python publish_web.py   # build the site and publish it to Amplify
 ```
 
 ## Rules for this repo

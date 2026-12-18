@@ -13,7 +13,7 @@ import boto3
 from botocore.config import Config
 
 from .. import approval, params
-from ..alerts import render
+from ..alerts import parts, render
 from ..aws_store import DynamoStore, Orders
 from ..telegram import Telegram
 from ..texts import DISTRICTS
@@ -21,7 +21,7 @@ from ..texts import DISTRICTS
 TYPES = {"application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png"}
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 FILE_LINK_SECONDS = 300
-PUBLIC = {"GET /orders/{id}/source", "GET /districts/{d}/status"}
+PUBLIC = {"GET /orders/{id}/source", "GET /districts", "GET /districts/{d}/status"}
 
 
 class HttpError(Exception):
@@ -177,17 +177,29 @@ def source(event, deps):
     return reply(302, headers={"location": item.get("sourceUrl") or _file_link(deps, item)})
 
 
+def districts(event, deps):
+    return reply(200, {"districts": [{"key": key, **names} for key, names in DISTRICTS.items()]})
+
+
 def district_status(event, deps):
     district = event["pathParameters"]["d"]
     if district not in DISTRICTS:
         raise HttpError(404, "unknown district")
     today = deps.today()
+    found = [
+        item for item in deps.orders.by_district(district)
+        if item["status"] in ("APPROVED", "SENT") and not approval.blockers(item["order"], today)
+    ]
+    # Newest issue date first, so an extension reads above the order it extends.
+    found.sort(key=lambda i: (str(i["order"].get("orderDate") or ""), i["createdAt"]), reverse=True)
     orders = []
-    for item in deps.orders.by_district(district):
+    for item in found:
         order = item["order"]
-        if item["status"] in ("APPROVED", "SENT") and not approval.blockers(order, today):
-            keys = ("district", "effectiveFrom", "effectiveTo", "rules", "note", "sourceUrl")
-            orders.append({k: order.get(k) for k in keys})
+        keys = ("orderDate", "effectiveFrom", "effectiveTo", "sourceUrl")
+        orders.append({k: order.get(k) for k in keys} | {
+            "actions": [rule["action"] for rule in order["rules"]],
+            "text": {lang: parts(order, lang) for lang in ("hi", "en")},
+        })
     return reply(200, {"district": district, "orders": orders})
 
 
@@ -199,6 +211,7 @@ ROUTES = {
     "POST /orders/{id}/approve": approve,
     "POST /orders/{id}/reject": reject,
     "GET /orders/{id}/source": source,
+    "GET /districts": districts,
     "GET /districts/{d}/status": district_status,
 }
 

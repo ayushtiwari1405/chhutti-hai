@@ -1,0 +1,79 @@
+:root {
+  --ink: #111;
+  --muted: #4a4a4a;
+  --line: #c9c9c9;
+  --closed: #b3261e;
+  --timing: #8a5300;
+  --online: #0b57a4;
+  --mixed: #111;
+  color: var(--ink);
+  background: #fff;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  line-height: 1.5;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { margin: 0 auto; padding: 1rem; }
+h1, h2, h3 { line-height: 1.25; margin: 0 0 0.5rem; }
+a { color: var(--online); }
+:focus-visible { outline: 3px solid var(--online); outline-offset: 2px; }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button, input, select, textarea { border: 1.5px solid var(--ink); border-radius: 4px; background: #fff; padding: 0.45rem 0.7rem; }
+button { cursor: pointer; font-weight: 600; }
+button.primary { background: var(--ink); color: #fff; }
+button.quiet { border-color: var(--line); font-weight: 500; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+input, select, textarea { width: 100%; }
+input[type="checkbox"] { width: 1.15rem; height: 1.15rem; flex: none; }
+label { display: block; margin: 0.6rem 0; font-weight: 600; }
+label.check { display: flex; gap: 0.6rem; align-items: center; font-weight: 500; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; border-bottom: 3px solid var(--ink); padding-bottom: 0.75rem; }
+header p { margin: 0; color: var(--muted); }
+
+.public { max-width: 40rem; font-size: 1.125rem; }
+.public h1 { font-size: 2.25rem; margin: 0; }
+.district select { font-size: 1.35rem; margin-top: 0.3rem; }
+.big { font-size: 1.5rem; font-weight: 700; }
+.notice { border-top: 10px solid var(--mixed); padding: 0.75rem 0 1.5rem; margin-top: 1.5rem; }
+.notice.closed { border-color: var(--closed); }
+.notice.timing { border-color: var(--timing); }
+.notice.online { border-color: var(--online); }
+.notice.unknown { border-color: var(--line); }
+.notice h2 { font-size: 1.75rem; }
+.notice ul { padding-left: 1.2rem; font-size: 1.3rem; }
+.kinds { display: flex; gap: 1rem; margin: 0 0 0.25rem; font-weight: 800; }
+.kinds .closed { color: var(--closed); }
+.kinds .timing { color: var(--timing); }
+.kinds .online { color: var(--online); }
+.dates { font-size: 1.4rem; font-weight: 700; margin: 0; }
+.note { border-left: 4px solid var(--ink); padding-left: 0.75rem; }
+.meta { color: var(--muted); font-size: 1rem; }
+footer { border-top: 1px solid var(--line); padding: 1rem 0 2rem; }
+
+.signin { max-width: 24rem; }
+.review { max-width: 80rem; }
+.review nav { display: flex; gap: 1rem; align-items: center; }
+.upload { max-width: 32rem; margin: 1rem 0 2rem; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 0.5rem 0.5rem 0.5rem 0; border-bottom: 1px solid var(--line); }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; }
+.original iframe, .original img { width: 100%; border: 1px solid var(--line); }
+.original iframe { height: 80vh; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-end; }
+.row > label { flex: 1 1 7rem; margin: 0.25rem 0; }
+.rule { border-bottom: 1px solid var(--line); padding-bottom: 0.6rem; margin-bottom: 0.6rem; }
+.warnings { border-left: 4px solid var(--timing); padding: 0.25rem 0 0.25rem 1.5rem; margin: 0 0 0.5rem; }
+.error { border-left: 4px solid var(--closed); padding-left: 0.75rem; color: var(--closed); }
+.result { font-weight: 700; }
+.test { border: 2px dashed var(--timing); padding: 0.5rem 0.75rem; width: fit-content; }
+.alerts { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; border: 1px solid var(--line); padding: 0.75rem; margin: 0; }
+.actions { display: flex; gap: 0.75rem; margin: 1rem 0 2rem; }
+dialog { max-width: min(48rem, 94vw); border: 2px solid var(--ink); border-radius: 6px; }
+dialog::backdrop { background: rgb(0 0 0 / 0.5); }
+@media (max-width: 800px) {
+  .split { grid-template-columns: 1fr; }
+  .original iframe { height: 50vh; }
+}

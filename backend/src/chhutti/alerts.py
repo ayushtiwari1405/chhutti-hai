@@ -104,11 +104,11 @@ def _rule_text(rule: dict, lang: str) -> str:
         what = t["rule_TIMING_CHANGE"].format(times=times)
     else:
         what = t["rule_CLOSED"]
-    return f"• {classes_text(rule['classes'], lang)}: {what}"
+    return f"{classes_text(rule['classes'], lang)}: {what}"
 
 
-def render(order: dict, lang: str, demo: bool = False) -> str:
-    """The order must already have passed approval.blockers()."""
+def parts(order: dict, lang: str) -> dict:
+    """The wording shared by the Telegram message and the web page. The order must pass approval.blockers()."""
     t = T[lang]
     rules = order["rules"]
     actions = {r["action"] for r in rules}
@@ -118,13 +118,23 @@ def render(order: dict, lang: str, demo: bool = False) -> str:
         what = t[actions.pop()]
     else:
         what = t["MIXED"]
-
-    district = DISTRICTS[order["district"]][lang]
-    blocks = [t["test"]] if demo else []
-    blocks.append(f"🏫 {district}: {what}\n{dates_text(order.get('effectiveFrom'), order.get('effectiveTo'), lang)}")
-    blocks.append("\n".join(_rule_text(r, lang) for r in rules))
     note = order.get("note")
-    if note:
-        blocks.append(f"⚠️ {note[lang]}")
+    return {
+        "title": f"{DISTRICTS[order['district']][lang]}: {what}",
+        "dates": dates_text(order.get("effectiveFrom"), order.get("effectiveTo"), lang),
+        "rules": [_rule_text(r, lang) for r in rules],
+        "note": note[lang] if note else None,
+    }
+
+
+def render(order: dict, lang: str, demo: bool = False) -> str:
+    """The order must already have passed approval.blockers()."""
+    t = T[lang]
+    p = parts(order, lang)
+    blocks = [t["test"]] if demo else []
+    blocks.append(f"🏫 {p['title']}\n{p['dates']}")
+    blocks.append("\n".join(f"• {line}" for line in p["rules"]))
+    if p["note"]:
+        blocks.append(f"⚠️ {p['note']}")
     blocks.append(t["official"].format(url=order["sourceUrl"]))
     return "\n\n".join(blocks)

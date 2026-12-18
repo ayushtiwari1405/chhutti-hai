@@ -76,7 +76,8 @@ One item per followed district, plus one item per chat for its language. A chat 
 
 | Route | Auth | Purpose |
 |---|---|---|
-| `GET /districts/{d}/status` | public | Approved orders in force |
+| `GET /districts` | public | District names in Hindi and English |
+| `GET /districts/{d}/status` | public | Approved orders in force, with wording rendered by `alerts.py` |
 | `POST /orders/upload-url` | admin | Presigned S3 upload |
 | `GET /orders?status=` | admin | Review queue |
 | `GET /orders/{id}` | admin | Order and a short-lived file link |

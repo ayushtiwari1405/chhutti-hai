@@ -260,3 +260,22 @@ def test_webhook_needs_the_secret(tmp_path):
     assert tg.sent[0][0] == "sendMessage"
     event["body"] = "not json"
     assert webhook.route(event, secret="s3cret", store=store, tg=tg)["statusCode"] == 200
+
+
+def test_districts_are_public(deps):
+    body = call(deps, "GET /districts", token=None)[1]
+    assert {"key": "Lucknow", "hi": "लखनऊ", "en": "Lucknow"} in body["districts"]
+
+
+def test_web_text_matches_telegram_and_newest_order_is_first(deps):
+    ready(deps)
+    approve(deps, order=order(orderDate="2026-12-15"))
+    message = deps.tg.sent[0][1]["text"]
+    deps.orders.create("o2", "orders/o2.pdf", None)
+    deps.orders.save_extraction("o2", order(), "PENDING_REVIEW")
+    approve(deps, "o2", order=order(orderDate="2026-12-17"))
+    found = call(deps, "GET /districts/{d}/status", district="Lucknow", token=None)[1]["orders"]
+    assert [o["orderDate"] for o in found] == ["2026-12-17", "2026-12-15"]
+    text = found[1]["text"]["hi"]  # subscribers default to Hindi
+    for piece in (text["title"], text["dates"], *text["rules"]):
+        assert piece in message

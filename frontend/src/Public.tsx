@@ -1,0 +1,182 @@
+import { useEffect, useState } from "react";
+import { api, safeLink, type District, type Lang } from "./api";
+
+type Parts = { title: string; dates: string; rules: string[]; note: string | null };
+type Order = { orderDate: string | null; actions: string[]; sourceUrl: string; text: Record<Lang, Parts> };
+
+const BOT = "https://t.me/chutti_hai_alerts_bot";
+
+const T = {
+  hi: {
+    name: "छुट्टी है?",
+    tagline: "आपके ज़िले का सरकारी आदेश, आसान भाषा में",
+    district: "ज़िला चुनें",
+    loading: "देख रहे हैं…",
+    failed: "जानकारी नहीं मिल पाई। इसका मतलब यह नहीं है कि कोई आदेश नहीं है।",
+    retry: "फिर कोशिश करें",
+    none: (d: string) => `${d} के लिए हमारे पास छुट्टी का कोई आदेश नहीं है।`,
+    check: "पक्का करने के लिए अपने स्कूल से पूछें।",
+    issued: "आदेश की तारीख़",
+    official: "सरकारी आदेश देखें",
+    telegram: "Telegram पर सूचना पाएँ",
+    closed: "छुट्टी",
+    timing: "समय बदला",
+    online: "ऑनलाइन",
+  },
+  en: {
+    name: "Chhutti Hai?",
+    tagline: "Your district's school order, in plain words",
+    district: "Choose your district",
+    loading: "Checking…",
+    failed: "We could not load this. That does not mean there is no order.",
+    retry: "Try again",
+    none: (d: string) => `We have no closure order for ${d}.`,
+    check: "Check with your school to be sure.",
+    issued: "Order issued",
+    official: "See the official order",
+    telegram: "Get alerts on Telegram",
+    closed: "Closed",
+    timing: "Timings changed",
+    online: "Online",
+  },
+};
+
+const KINDS = { CLOSED: ["closed", "closed"], TIMING_CHANGE: ["timing", "timing"], ONLINE: ["online", "online"] } as const;
+
+// Private windows can refuse storage; the page still works without remembering.
+function remembered(key: string) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function remember(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* not remembered */
+  }
+}
+
+const formatDate = (iso: string, lang: Lang) => {
+  const date = new Date(`${iso}T00:00:00`);
+  return Number.isNaN(date.getTime())
+    ? iso
+    : date.toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "long", year: "numeric" });
+};
+
+export default function Public() {
+  const [lang, setLang] = useState<Lang>(remembered("lang") === "en" ? "en" : "hi");
+  const [districts, setDistricts] = useState<District[]>([]);
+  const [district, setDistrict] = useState(remembered("district") ?? "Lucknow");
+  const [result, setResult] = useState<{ district: string; orders?: Order[]; failed?: true }>();
+  const [attempt, setAttempt] = useState(0);
+  const t = T[lang];
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = t.name;
+    remember("lang", lang);
+  }, [lang, t.name]);
+
+  useEffect(() => {
+    let stale = false;
+    setResult(undefined);
+    remember("district", district);
+    Promise.all([
+      api<{ districts: District[] }>("/districts"),
+      api<{ orders: Order[] }>(`/districts/${encodeURIComponent(district)}/status`),
+    ]).then(
+      ([list, status]) => {
+        if (stale) return;
+        setDistricts(list.districts);
+        setResult({ district, orders: status.orders });
+      },
+      () => !stale && setResult({ district, failed: true }),
+    );
+    return () => {
+      stale = true;
+    };
+  }, [district, attempt]);
+
+  const current = result?.district === district ? result : undefined;
+  const name = districts.find((d) => d.key === district)?.[lang] ?? district;
+
+  return (
+    <main className="public">
+      <header>
+        <div>
+          <h1>{t.name}</h1>
+          <p>{t.tagline}</p>
+        </div>
+        <button className="quiet" onClick={() => setLang(lang === "hi" ? "en" : "hi")} lang={lang === "hi" ? "en" : "hi"}>
+          {lang === "hi" ? "English" : "हिंदी"}
+        </button>
+      </header>
+
+      <label className="district">
+        {t.district}
+        <select value={district} onChange={(e) => setDistrict(e.target.value)}>
+          {districts.length === 0 && <option value={district}>{district}</option>}
+          {districts.map((d) => (
+            <option key={d.key} value={d.key}>
+              {d[lang]}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <div aria-live="polite">
+        {!current && <p className="big">{t.loading}</p>}
+        {current?.failed && (
+          <section className="notice unknown">
+            <p className="big">{t.failed}</p>
+            <button onClick={() => setAttempt(attempt + 1)}>{t.retry}</button>
+          </section>
+        )}
+        {current?.orders?.length === 0 && (
+          <section className="notice unknown">
+            <p className="big">{t.none(name)}</p>
+            <p>{t.check}</p>
+          </section>
+        )}
+        {current?.orders?.map((order, i) => {
+          const text = order.text[lang];
+          const kinds = [...new Set(order.actions)].map((a) => KINDS[a as keyof typeof KINDS]).filter(Boolean);
+          return (
+            <article key={i} className={`notice ${kinds.length === 1 ? kinds[0][0] : "mixed"}`}>
+              <p className="kinds">
+                {kinds.map(([style, label]) => (
+                  <span key={style} className={style}>
+                    {t[label]}
+                  </span>
+                ))}
+              </p>
+              <h2>{text.title}</h2>
+              <p className="dates">{text.dates}</p>
+              <ul>
+                {text.rules.map((rule) => (
+                  <li key={rule}>{rule}</li>
+                ))}
+              </ul>
+              {text.note && <p className="note">{text.note}</p>}
+              <p className="meta">
+                {order.orderDate && `${t.issued}: ${formatDate(order.orderDate, lang)} · `}
+                <a href={safeLink(order.sourceUrl)} target="_blank" rel="noreferrer">
+                  {t.official}
+                </a>
+              </p>
+            </article>
+          );
+        })}
+      </div>
+
+      <footer>
+        <a href={BOT} target="_blank" rel="noreferrer">
+          {t.telegram}
+        </a>
+      </footer>
+    </main>
+  );
+}
