@@ -116,6 +116,8 @@ Resources:
         Preview: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/orders/{id}/preview" } }
         Approve: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/orders/{id}/approve" } }
         Reject: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/orders/{id}/reject" } }
+        FollowUpPreview: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/orders/{id}/follow-up/preview" } }
+        FollowUp: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/orders/{id}/follow-up" } }
         Source: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: "/orders/{id}/source" } }
         Districts: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: /districts } }
         Status: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: "/districts/{d}/status" } }

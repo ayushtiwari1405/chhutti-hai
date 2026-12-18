@@ -58,11 +58,19 @@ class MemoryOrders:
     def unlock(self, order_id):
         self.items[order_id].pop("sendingUntil", None)
 
+    def start_follow_up(self, order_id, follow_up, status, order, corrected):
+        item = self.items[order_id]
+        item.update(followUp=json.loads(json.dumps(follow_up)), status=status, order=order,
+                    corrected=corrected, version=item["version"] + 1)
+
+    def save_follow_up(self, order_id, follow_up, delivered):
+        self.items[order_id].update(followUp=json.loads(json.dumps(follow_up)), delivered=list(delivered))
+
     def mark_demo_sent(self, order_id):
         self.items[order_id]["demoSentAt"] = "now"
 
     def reject(self, order_id, now):
-        if self.items[order_id]["status"] in ("APPROVED", "SENT"):
+        if self.items[order_id]["status"] in ("APPROVED", "SENT", "WITHDRAWN"):
             return False
         self.items[order_id]["status"] = "REJECTED"
         return True
@@ -73,7 +81,7 @@ class MemoryOrders:
         class Log:
             def get(self, order_id):
                 item = items[order_id]
-                if item["status"] not in ("APPROVED", "SENT", "REJECTED"):
+                if item["status"] not in ("APPROVED", "SENT", "REJECTED", "WITHDRAWN"):
                     return None
                 return {"status": item["status"], "order": item["order"], "delivered": item.get("delivered", [])}
 
@@ -107,6 +115,8 @@ class Deps:
         self.store = JsonStore(tmp_path / "subs.json")
         self.store.set_subscribed("1", "Lucknow", True)
         self.store.set_subscribed("2", "Lucknow", True)
+        self.store.set_lang("1", "hi")
+        self.store.set_lang("2", "en")
 
     def admin_token(self):
         return TOKEN
@@ -279,3 +289,92 @@ def test_web_text_matches_telegram_and_newest_order_is_first(deps):
     text = found[1]["text"]["hi"]  # subscribers default to Hindi
     for piece in (text["title"], text["dates"], *text["rules"]):
         assert piece in message
+
+
+def sent(deps, **changes):
+    ready(deps)
+    approve(deps, order=order(**changes))
+    deps.tg.sent.clear()
+
+
+def follow(deps, kind, preview=False, **body):
+    key = "POST /orders/{id}/follow-up" + ("/preview" if preview else "")
+    body = {"kind": kind, "version": deps.orders.items["o1"]["version"]} | body
+    return call(deps, key, "o1", body)
+
+
+def public(deps):
+    return call(deps, "GET /districts/{d}/status", district="Lucknow", token=None)[1]["orders"]
+
+
+def test_withdraw_tells_everyone_who_got_it_and_is_final(deps):
+    sent(deps)
+    deps.store.set_subscribed("1", "Lucknow", False)  # moved away, still told
+    seen = follow(deps, "WITHDRAW", preview=True)[1]
+    assert seen["recipients"] == 2 and deps.tg.sent == []
+    assert follow(deps, "WITHDRAW")[1]["delivered"] == 2
+    hindi, english = (p["text"] for _, p in deps.tg.sent)
+    assert hindi.startswith("❌ वापस लिया गया") and "Please ignore our earlier message" in english
+    [entry] = public(deps)
+    assert entry["withdrawn"] and entry["text"]["en"]["rules"] == [] and entry["text"]["en"]["title"] == ""
+    assert follow(deps, "WITHDRAW")[0] == 409
+    assert follow(deps, "CORRECT", order=order())[0] == 409
+    assert approve(deps, version=deps.orders.items["o1"]["version"])[0] == 409
+    assert approve(deps, version=deps.orders.items["o1"]["version"], demo=True)[0] == 409
+
+
+def test_stopped_chats_get_nothing(deps):
+    sent(deps)
+    deps.store.forget("1")
+    assert follow(deps, "WITHDRAW")[1]["delivered"] == 1
+
+
+def test_correction_replaces_public_details_and_reaches_new_subscribers(deps):
+    sent(deps)
+    deps.store.set_lang("3", "en")
+    deps.store.set_subscribed("3", "Lucknow", True)
+    fixed = order(rules=[{"classes": "1-5", "action": "CLOSED", "start": None, "end": None}])
+    assert follow(deps, "CORRECT", order=fixed)[1]["delivered"] == 3
+    assert deps.tg.sent[1][1]["text"].startswith("✏️ Correction")
+    [entry] = public(deps)
+    assert entry["corrected"] and "1–5" in entry["text"]["en"]["rules"][0]
+    assert follow(deps, "WITHDRAW")[1]["delivered"] == 3
+
+
+@pytest.mark.parametrize("changes", [{"district": "Budaun"}, {"effectiveTo": "2026-01-01"}, {"rules": []}])
+def test_bad_correction_is_refused(deps, changes):
+    sent(deps)
+    assert follow(deps, "CORRECT", order=order(**changes))[0] == 409
+    assert deps.tg.sent == [] and not public(deps)[0]["corrected"]
+
+
+def test_failed_follow_up_is_retried_as_recorded_and_can_be_withdrawn(deps):
+    sent(deps)
+    deps.tg = FakeTg(fail={"2"})
+    fixed = order(effectiveTo="2026-12-19")
+    assert follow(deps, "CORRECT", order=fixed)[1]["delivered"] == 1
+    deps.tg = FakeTg()
+    other = order(effectiveTo="2026-12-25")
+    assert follow(deps, "CORRECT", preview=True, order=other)[1]["pending"]
+    assert follow(deps, "CORRECT", order=other)[1]["delivered"] == 1
+    assert [p["chat_id"] for _, p in deps.tg.sent] == ["2"] and "19 Dec" in deps.tg.sent[0][1]["text"]
+    deps.tg = FakeTg(fail={"2"})
+    follow(deps, "CORRECT", order=fixed)
+    assert follow(deps, "WITHDRAW")[0] == 200
+    assert follow(deps, "CORRECT", order=fixed)[0] == 409  # the withdrawal must be retried first
+
+
+def test_test_follow_up_is_labelled_and_saves_nothing(deps):
+    ready(deps)
+    old = order(effectiveFrom="2023-01-02", effectiveTo="2023-01-10")
+    for kind in ("WITHDRAW", "CORRECT"):
+        assert follow(deps, kind, order=old, demo=True)[1]["delivered"] == 2
+    assert all(p["text"].startswith("🧪") for _, p in deps.tg.sent)
+    item = deps.orders.items["o1"]
+    assert item["status"] == "PENDING_REVIEW" and not item.get("followUp") and public(deps) == []
+
+
+def test_unsent_order_cannot_be_withdrawn(deps):
+    ready(deps)
+    assert follow(deps, "WITHDRAW")[0] == 409
+    assert deps.tg.sent == []

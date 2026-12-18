@@ -13,7 +13,7 @@ import boto3
 from botocore.config import Config
 
 from .. import approval, params
-from ..alerts import parts, render
+from ..alerts import parts, render, render_follow_up
 from ..aws_store import DynamoStore, Orders
 from ..telegram import Telegram
 from ..texts import DISTRICTS
@@ -114,6 +114,7 @@ def get_order(event, deps):
         "orderId": item["orderId"], "status": item["status"], "version": item["version"],
         "order": item["order"], "delivered": len(item.get("delivered", [])),
         "sourceUrl": _source_url(event, item), "fileUrl": _file_link(deps, item),
+        "followUp": _summary(item.get("followUp")),
     })
 
 
@@ -142,8 +143,8 @@ def approve(event, deps):
     demo = body.get("demo") is True
     if item["status"] == "UPLOADING":
         raise HttpError(409, "the file has not been processed yet")
-    if item["status"] == "REJECTED":
-        raise HttpError(409, "this order was rejected")
+    if item["status"] in ("REJECTED", "WITHDRAWN"):
+        raise HttpError(409, f"this order was {item['status'].lower()}")
     version = body.get("version")
     if not isinstance(version, int) or not deps.orders.lock(item["orderId"], version, deps.now()):
         raise HttpError(409, "the order changed or is being sent; review it again")
@@ -172,9 +173,125 @@ def reject(event, deps):
 
 def source(event, deps):
     item = _item(deps, event)
-    if item["status"] not in ("APPROVED", "SENT") and not item.get("demoSentAt"):
+    if item["status"] not in ("APPROVED", "SENT", "WITHDRAWN") and not item.get("demoSentAt"):
         raise HttpError(404, "no such order")
     return reply(302, headers={"location": item.get("sourceUrl") or _file_link(deps, item)})
+
+
+def _summary(follow_up):
+    """What the review screen needs to know about an earlier correction or withdrawal."""
+    if not follow_up:
+        return None
+    return {"kind": follow_up["kind"], "reason": follow_up["reason"], "done": follow_up["done"]}
+
+
+def _plan(event, deps, item):
+    """Work out what a follow-up would send. While one is unfinished, the stored one is what gets sent."""
+    body = _body(event)
+    kind, demo, reason = body.get("kind"), body.get("demo") is True, body.get("reason")
+    if kind not in ("WITHDRAW", "CORRECT"):
+        raise HttpError(400, "kind must be WITHDRAW or CORRECT")
+    stored = item.get("followUp")
+    pending = None
+    if demo:
+        if item["status"] in ("UPLOADING", "REJECTED"):
+            raise HttpError(409, "this order can't be test sent")
+        order = _order_from(body, event, item)
+    else:
+        if stored and not stored["done"]:
+            if stored["kind"] == kind:
+                pending = stored
+            elif kind != "WITHDRAW" or stored["kind"] != "CORRECT":
+                raise HttpError(409, "retry the unfinished follow-up first")
+        if item["status"] not in ("APPROVED", "SENT") and not (pending and item["status"] == "WITHDRAWN"):
+            raise HttpError(409, "only a sent order can be withdrawn or corrected")
+        if pending:
+            order, reason = pending["order"], pending["reason"]
+        elif kind == "WITHDRAW":
+            order = item["order"]
+        else:
+            order = _order_from(body, event, item)
+    if pending:
+        blocked = []  # already checked and recorded; finish telling people
+    else:
+        blocked = approval.follow_up_blockers(
+            kind, order, reason, deps.today(), demo, body.get("noNoteNeeded") is True
+        )
+        if kind == "CORRECT" and not demo and order.get("district") != item["order"]["district"]:
+            blocked.append("a correction can't change the district: withdraw it and upload again")
+    return body, kind, demo, order, reason, pending, blocked
+
+
+def _recipients(deps, item, kind, order, demo, pending):
+    if demo:
+        chats = deps.store.subscribers(order["district"])
+    else:
+        chats = list(item.get("delivered", []))
+        if kind == "CORRECT":
+            chats += deps.store.subscribers(order["district"])
+    done = set(pending["delivered"]) if pending else set()
+    return [c for c in dict.fromkeys(chats) if c not in done and deps.store.get_lang(c)]
+
+
+def follow_up_preview(event, deps):
+    item = _item(deps, event)
+    _, kind, demo, order, reason, pending, blocked = _plan(event, deps, item)
+    return reply(200, {
+        "blockers": blocked,
+        "missingDates": approval.missing_dates(order) if kind == "CORRECT" and not pending else [],
+        "recipients": 0 if blocked else len(_recipients(deps, item, kind, order, demo, pending)),
+        "pending": bool(pending),
+        "alerts": {} if blocked else {
+            lang: render_follow_up(kind, order, lang, reason, demo) for lang in ("en", "hi")
+        },
+    })
+
+
+def follow_up(event, deps):
+    item = _item(deps, event)
+    version = _body(event).get("version")
+    if not isinstance(version, int) or not deps.orders.lock(item["orderId"], version, deps.now()):
+        raise HttpError(409, "the order changed or is being sent; review it again")
+    order_id = item["orderId"]
+    try:
+        item = _item(deps, event)  # read again now that nobody else can change it
+        body, kind, demo, order, reason, pending, blocked = _plan(event, deps, item)
+        if kind == "CORRECT" and not pending and approval.missing_dates(order) and body.get("datesConfirmed") is not True:
+            blocked.append("a date is not stated and that has not been confirmed")
+        if blocked:
+            raise HttpError(409, "; ".join(blocked))
+        recipients = _recipients(deps, item, kind, order, demo, pending)
+        record = pending or {"kind": kind, "order": order, "reason": reason, "delivered": [], "done": False}
+        everyone = list(item.get("delivered", []))
+        if demo:
+            if not recipients:
+                raise HttpError(409, f"nobody is subscribed to {order['district']}")
+            deps.orders.mark_demo_sent(order_id)
+        elif not pending:
+            withdrawing = kind == "WITHDRAW"
+            deps.orders.start_follow_up(
+                order_id, record, "WITHDRAWN" if withdrawing else "SENT", order,
+                corrected=not withdrawing or bool(item.get("corrected")),
+            )
+
+        def on_delivered(chat_id):
+            if demo:
+                return
+            record["delivered"].append(chat_id)
+            if chat_id not in everyone:
+                everyone.append(chat_id)
+            deps.orders.save_follow_up(order_id, record, everyone)
+
+        delivered, failed = approval.deliver(
+            recipients, lambda lang: render_follow_up(kind, order, lang, reason, demo),
+            store=deps.store, tg=deps.telegram(), on_delivered=on_delivered,
+        )
+        if not demo and not failed:
+            record["done"] = True
+            deps.orders.save_follow_up(order_id, record, everyone)
+    finally:
+        deps.orders.unlock(order_id)
+    return reply(200, {"delivered": len(delivered), "failed": [error for _, error in failed]})
 
 
 def districts(event, deps):
@@ -188,17 +305,23 @@ def district_status(event, deps):
     today = deps.today()
     found = [
         item for item in deps.orders.by_district(district)
-        if item["status"] in ("APPROVED", "SENT") and not approval.blockers(item["order"], today)
+        if item["status"] in ("APPROVED", "SENT", "WITHDRAWN") and not approval.blockers(item["order"], today)
     ]
     # Newest issue date first, so an extension reads above the order it extends.
     found.sort(key=lambda i: (str(i["order"].get("orderDate") or ""), i["createdAt"]), reverse=True)
     orders = []
     for item in found:
         order = item["order"]
+        withdrawn = item["status"] == "WITHDRAWN"
         keys = ("orderDate", "effectiveFrom", "effectiveTo", "sourceUrl")
+        text = {lang: parts(order, lang) for lang in ("hi", "en")}
+        if withdrawn:  # never repeat what was wrong: only the dates it was about
+            text = {lang: {"title": "", "dates": t["dates"], "rules": [], "note": None} for lang, t in text.items()}
         orders.append({k: order.get(k) for k in keys} | {
-            "actions": [rule["action"] for rule in order["rules"]],
-            "text": {lang: parts(order, lang) for lang in ("hi", "en")},
+            "withdrawn": withdrawn,
+            "corrected": bool(item.get("corrected")) and not withdrawn,
+            "actions": [] if withdrawn else [rule["action"] for rule in order["rules"]],
+            "text": text,
         })
     return reply(200, {"district": district, "orders": orders})
 
@@ -210,6 +333,8 @@ ROUTES = {
     "POST /orders/{id}/preview": preview,
     "POST /orders/{id}/approve": approve,
     "POST /orders/{id}/reject": reject,
+    "POST /orders/{id}/follow-up/preview": follow_up_preview,
+    "POST /orders/{id}/follow-up": follow_up,
     "GET /orders/{id}/source": source,
     "GET /districts": districts,
     "GET /districts/{d}/status": district_status,

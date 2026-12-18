@@ -94,6 +94,8 @@ def send(order_id, order, *, store, tg, log, today, demo=False, dates_confirmed=
     if record:
         if record["status"] == "REJECTED":
             reasons.append("this order was rejected")
+        elif record["status"] == "WITHDRAWN":
+            reasons.append("this order was withdrawn")
         elif record["status"] == "SENT":
             reasons.append("this order has already been sent")
         elif record["order"] != order:
@@ -123,4 +125,36 @@ def send(order_id, order, *, store, tg, log, today, demo=False, dates_confirmed=
             save("APPROVED")
     if not failed:
         save("SENT")
+    return delivered, failed
+
+
+def follow_up_blockers(kind, order, reason, today, demo=False, no_note_needed=False) -> list[str]:
+    """Reasons a correction or withdrawal can't be sent. A real withdrawal of a sent order is never blocked by age."""
+    found = []
+    if reason is not None and not valid_note(reason):
+        found.append("the reason must be written in both Hindi and English")
+    if kind == "WITHDRAW" and not demo:
+        return found
+    found += blockers(order, today, demo)
+    if order.get("note") is not None and not valid_note(order["note"]):
+        found.append("the note must be written in both Hindi and English")
+    elif kind == "CORRECT" and order.get("exceptions") and order.get("note") is None and not no_note_needed:
+        found.append("the order has exceptions and no note has been written")
+    return found
+
+
+def deliver(recipients, text_for, *, store, tg, on_delivered):
+    """Send text_for(lang) to each chat, skipping anyone who has left with /stop."""
+    delivered, failed = [], []
+    for chat_id in recipients:
+        lang = store.get_lang(chat_id)
+        if lang is None:
+            continue
+        try:
+            tg.call("sendMessage", chat_id=chat_id, text=text_for(lang))
+        except TelegramError as error:
+            failed.append((chat_id, str(error)))
+        else:
+            delivered.append(chat_id)
+            on_delivered(chat_id)
     return delivered, failed

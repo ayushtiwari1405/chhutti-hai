@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api, safeLink, type District, type Lang } from "./api";
 
 type Parts = { title: string; dates: string; rules: string[]; note: string | null };
-type Order = { orderDate: string | null; actions: string[]; sourceUrl: string; text: Record<Lang, Parts> };
+type Order = { withdrawn: boolean; corrected: boolean; orderDate: string | null; actions: string[]; sourceUrl: string; text: Record<Lang, Parts> };
 
 const BOT = "https://t.me/chutti_hai_alerts_bot";
 
@@ -19,6 +19,8 @@ const T = {
     issued: "आदेश की तारीख़",
     official: "सरकारी आदेश देखें",
     telegram: "Telegram पर सूचना पाएँ",
+    withdrawn: "यह सूचना वापस ले ली गई है",
+    corrected: "सुधारी गई",
     closed: "छुट्टी",
     timing: "समय बदला",
     online: "ऑनलाइन",
@@ -35,6 +37,8 @@ const T = {
     issued: "Order issued",
     official: "See the official order",
     telegram: "Get alerts on Telegram",
+    withdrawn: "This notice was withdrawn",
+    corrected: "Corrected",
     closed: "Closed",
     timing: "Timings changed",
     online: "Online",
@@ -143,6 +147,20 @@ export default function Public() {
         )}
         {current?.orders?.map((order, i) => {
           const text = order.text[lang];
+          if (order.withdrawn) {
+            return (
+              <article key={i} className="notice unknown">
+                <h2>{t.withdrawn}</h2>
+                <p className="dates">{text.dates}</p>
+                <p>{t.check}</p>
+                <p className="meta">
+                  <a href={safeLink(order.sourceUrl)} target="_blank" rel="noreferrer">
+                    {t.official}
+                  </a>
+                </p>
+              </article>
+            );
+          }
           const kinds = [...new Set(order.actions)].map((a) => KINDS[a as keyof typeof KINDS]).filter(Boolean);
           return (
             <article key={i} className={`notice ${kinds.length === 1 ? kinds[0][0] : "mixed"}`}>
@@ -152,6 +170,7 @@ export default function Public() {
                     {t[label]}
                   </span>
                 ))}
+                {order.corrected && <span>{t.corrected}</span>}
               </p>
               <h2>{text.title}</h2>
               <p className="dates">{text.dates}</p>

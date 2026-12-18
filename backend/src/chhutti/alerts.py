@@ -26,6 +26,9 @@ T = {
         "times": "{start} to {end}",
         "official": "Official order: {url}",
         "test": "🧪 TEST: this is an old order",
+        "correction": "✏️ Correction: this replaces our earlier message",
+        "withdrawn": "❌ Withdrawn: {title}",
+        "ignore": "Please ignore our earlier message about this. Check with your school.",
     },
     "hi": {
         "TIMING_CHANGE": "स्कूल का समय बदला",
@@ -42,6 +45,9 @@ T = {
         "times": "{start} से {end} बजे तक",
         "official": "सरकारी आदेश: {url}",
         "test": "🧪 टेस्ट: यह पुराना आदेश है",
+        "correction": "✏️ सुधार: यह हमारे पिछले संदेश की जगह लेता है",
+        "withdrawn": "❌ वापस लिया गया: {title}",
+        "ignore": "इस बारे में हमारा पिछला संदेश न मानें। अपने स्कूल से पूछ लें।",
     },
 }
 
@@ -137,4 +143,23 @@ def render(order: dict, lang: str, demo: bool = False) -> str:
     if p["note"]:
         blocks.append(f"⚠️ {p['note']}")
     blocks.append(t["official"].format(url=order["sourceUrl"]))
+    return "\n\n".join(blocks)
+
+
+def render_follow_up(kind: str, order: dict, lang: str, reason: dict | None = None, demo: bool = False) -> str:
+    """A CORRECT or WITHDRAW message about an order parents already received."""
+    t = T[lang]
+    blocks = [t["test"]] if demo else []
+    if kind == "CORRECT":
+        blocks.append(t["correction"])
+        if reason:
+            blocks.append(reason[lang])
+        blocks.append(render(order, lang))
+    else:
+        p = parts(order, lang)
+        blocks.append(f"{t['withdrawn'].format(title=p['title'])}\n{p['dates']}")
+        blocks.append(t["ignore"])
+        if reason:
+            blocks.append(reason[lang])
+        blocks.append(t["official"].format(url=order["sourceUrl"]))
     return "\n\n".join(blocks)

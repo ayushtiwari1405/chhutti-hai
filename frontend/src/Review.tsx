@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { api, ApiError, type District } from "./api";
+import FollowUp, { type Earlier, type Kind } from "./FollowUp";
 
 type Rule = { classes: string; action: string; start: string | null; end: string | null };
 type Order = {
@@ -22,6 +23,7 @@ type Item = {
   delivered: number;
   sourceUrl: string;
   fileUrl: string;
+  followUp: Earlier;
 };
 type Row = { orderId: string; status: string; createdAt: string; district: string | null };
 type Preview = { blockers: string[]; missingDates: string[]; subscribers: number; alerts: { en?: string; hi?: string } };
@@ -230,6 +232,7 @@ function Editor(props: {
   const [confirming, setConfirming] = useState<{ payload: Order; preview: Preview; demo: boolean }>();
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState("");
+  const [kind, setKind] = useState<Kind>();
   const dialog = useRef<HTMLDialogElement>(null);
 
   const load = useCallback(async () => {
@@ -275,9 +278,12 @@ function Editor(props: {
   if (!item) return <p>Loading…</p>;
   if (!order || !payload) return <p>This file is still being processed. <button onClick={load}>Check again</button></p>;
 
-  const closed = item.status === "SENT" || item.status === "REJECTED";
-  // Once sending has started the fields can't change; only a retry is allowed.
-  const locked = closed || item.status === "APPROVED";
+  const closed = ["SENT", "REJECTED", "WITHDRAWN"].includes(item.status);
+  const started = item.status === "SENT" || item.status === "APPROVED";
+  const unfinished = !!item.followUp && !item.followUp.done;
+  // Once sending has started the fields only change as part of a correction.
+  const correcting = kind === "CORRECT" && !unfinished;
+  const locked = (closed || item.status === "APPROVED") && !correcting;
   const fresh = preview?.key === key ? preview : undefined;
   const set = (changes: Partial<Order>) => {
     setOrder({ ...order, ...changes });
@@ -289,7 +295,7 @@ function Editor(props: {
 
   const needsNote = payload.exceptions.length > 0 && !payload.note && !noNoteNeeded && item.status !== "APPROVED";
   const needsDates = !!fresh?.missingDates.length && !datesConfirmed;
-  const canSend = !!fresh && !fresh.blockers.length && !needsNote && !needsDates && (!closed || demo) && item.status !== "REJECTED";
+  const canSend = !!fresh && !fresh.blockers.length && !needsNote && !needsDates && (!closed || demo) && !["REJECTED", "WITHDRAWN"].includes(item.status);
 
   async function send() {
     if (!confirming || !item) return;
@@ -357,7 +363,7 @@ function Editor(props: {
             </label>
             <label>
               District
-              <select value={order.district ?? ""} onChange={(e) => set({ district: e.target.value })}>
+              <select value={order.district ?? ""} disabled={correcting && !demo} onChange={(e) => set({ district: e.target.value })}>
                 <option value="">Choose…</option>
                 {order.district && !districts.some((d) => d.key === order.district) && (
                   <option value={order.district}>{order.district} (not supported)</option>
@@ -431,7 +437,7 @@ function Editor(props: {
         </section>
       </div>
 
-      <section aria-label="Preview" aria-live="polite">
+      <section aria-label="Preview" aria-live="polite" hidden={!!kind}>
         <h2>What parents will get</h2>
         <label className="check test">
           <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} />
@@ -460,6 +466,23 @@ function Editor(props: {
           {!locked && <button onClick={reject}>Reject</button>}
         </div>
       </section>
+
+      {(started || item.status === "WITHDRAWN" || demo) && item.status !== "REJECTED" && (
+        <FollowUp
+          id={id}
+          token={token}
+          version={item.version}
+          status={item.status}
+          earlier={item.followUp}
+          order={payload}
+          demo={demo}
+          noNoteNeeded={noNoteNeeded}
+          kind={kind}
+          choose={setKind}
+          sent={load}
+          fail={fail}
+        />
+      )}
 
       <dialog ref={dialog} onClose={() => setConfirming(undefined)}>
         {confirming && (

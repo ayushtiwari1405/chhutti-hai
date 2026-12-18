@@ -70,6 +70,8 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .test { border: 2px dashed var(--timing); padding: 0.5rem 0.75rem; width: fit-content; }
 .alerts { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; border: 1px solid var(--line); padding: 0.75rem; margin: 0; }
+.follow-up { border-top: 1px solid var(--line); padding-top: 1rem; margin-bottom: 2rem; }
+[hidden] { display: none !important; }
 .actions { display: flex; gap: 0.75rem; margin: 1rem 0 2rem; }
 dialog { max-width: min(48rem, 94vw); border: 2px solid var(--ink); border-radius: 6px; }
 dialog::backdrop { background: rgb(0 0 0 / 0.5); }

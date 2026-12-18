@@ -69,6 +69,7 @@ class Orders:
         if item is None:
             return None
         item["order"] = json.loads(item.pop("orderJson", "null"))
+        item["followUp"] = json.loads(item.pop("followUpJson", "null"))
         item["version"] = int(item["version"])
         return item
 
@@ -133,13 +134,33 @@ class Orders:
             Key={"orderId": order_id},
             UpdateExpression="SET #s = :rejected ADD #v :one",
             ConditionExpression=(
-                "attribute_exists(orderId) AND NOT #s IN (:approved, :sent) "
+                "attribute_exists(orderId) AND NOT #s IN (:approved, :sent, :withdrawn) "
                 "AND (attribute_not_exists(sendingUntil) OR sendingUntil < :now)"
             ),
             ExpressionAttributeNames={"#s": "status", "#v": "version"},
             ExpressionAttributeValues={
-                ":rejected": "REJECTED", ":approved": "APPROVED", ":sent": "SENT", ":one": 1, ":now": now,
+                ":rejected": "REJECTED", ":approved": "APPROVED", ":sent": "SENT", ":withdrawn": "WITHDRAWN",
+                ":one": 1, ":now": now,
             },
+        )
+
+    def start_follow_up(self, order_id, follow_up, status, order, corrected):
+        """Record a correction or withdrawal before anything goes out, so the public page changes first."""
+        self.table.update_item(
+            Key={"orderId": order_id},
+            UpdateExpression="SET #s = :s, orderJson = :o, followUpJson = :f, corrected = :c ADD #v :one",
+            ExpressionAttributeNames={"#s": "status", "#v": "version"},
+            ExpressionAttributeValues={
+                ":s": status, ":o": json.dumps(order, ensure_ascii=False),
+                ":f": json.dumps(follow_up, ensure_ascii=False), ":c": corrected, ":one": 1,
+            },
+        )
+
+    def save_follow_up(self, order_id, follow_up, delivered):
+        self.table.update_item(
+            Key={"orderId": order_id},
+            UpdateExpression="SET followUpJson = :f, delivered = :d",
+            ExpressionAttributeValues={":f": json.dumps(follow_up, ensure_ascii=False), ":d": delivered},
         )
 
     # --- the log interface approval.send uses
@@ -149,11 +170,11 @@ class Orders:
 
     def save_delivery(self, order_id, status, order, delivered):
         values = {":s": status, ":o": json.dumps(order, ensure_ascii=False), ":d": delivered,
-                  ":district": order["district"], ":sent": "SENT", ":rejected": "REJECTED"}
+                  ":district": order["district"], ":sent": "SENT", ":rejected": "REJECTED", ":withdrawn": "WITHDRAWN"}
         ok = self._try(
             Key={"orderId": order_id},
             UpdateExpression="SET #s = :s, orderJson = :o, delivered = :d, district = :district",
-            ConditionExpression="NOT #s IN (:sent, :rejected)",
+            ConditionExpression="NOT #s IN (:sent, :rejected, :withdrawn)",
             ExpressionAttributeNames={"#s": "status"},
             ExpressionAttributeValues=values,
         )
@@ -167,7 +188,7 @@ class _Log:
 
     def get(self, order_id):
         item = self.orders.get(order_id)
-        if not item or item["status"] not in ("APPROVED", "SENT", "REJECTED"):
+        if not item or item["status"] not in ("APPROVED", "SENT", "REJECTED", "WITHDRAWN"):
             return None
         return {"status": item["status"], "order": item["order"], "delivered": item.get("delivered", [])}
 
