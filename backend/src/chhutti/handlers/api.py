@@ -148,8 +148,6 @@ def approve(event, deps):
     if not isinstance(version, int) or not deps.orders.lock(item["orderId"], version, deps.now()):
         raise HttpError(409, "the order changed or is being sent; review it again")
     try:
-        if demo:
-            deps.orders.mark_demo_sent(item["orderId"])  # so the link in the test alert opens
         delivered, failed = approval.send(
             item["orderId"], order, store=deps.store, tg=deps.telegram(), log=deps.orders.log(),
             today=deps.today(), demo=demo,
@@ -158,6 +156,8 @@ def approve(event, deps):
         )
     except approval.Refused as reason:
         raise HttpError(409, str(reason)) from None
+        if demo:
+            deps.orders.mark_demo_sent(item["orderId"])  # so the link in the test alert opens
     finally:
         deps.orders.unlock(item["orderId"])
     return reply(200, {"delivered": len(delivered), "failed": [error for _, error in failed]})

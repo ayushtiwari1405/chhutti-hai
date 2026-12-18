@@ -196,6 +196,7 @@ def test_demo_send_is_labelled_and_stays_out_of_public_status(deps):
     ready(deps)
     old = order(effectiveFrom="2023-01-02", effectiveTo="2023-01-10")
     assert approve(deps, order=old)[0] == 409
+    assert approve(deps, order=order(district=None), demo=True)[0] == 409
     assert call(deps, "GET /orders/{id}/source", "o1", token=None)[0] == 404
     assert approve(deps, order=old, demo=True)[1]["delivered"] == 2
     assert deps.tg.sent[0][1]["text"].startswith("🧪")

@@ -43,7 +43,10 @@ def process(key: str, *, orders, s3, bucket, bedrock, model_id):
 
 def handler(event, context):
     orders = Orders(boto3.resource("dynamodb").Table(os.environ["ORDERS_TABLE"]))
-    bedrock = boto3.client("bedrock-runtime", config=Config(read_timeout=90, retries={"max_attempts": 2}))
+    bedrock = boto3.client("bedrock-runtime", config=Config(
+        # One attempt, well inside the Lambda's 120 s, so a hang is still recorded for manual entry.
+        connect_timeout=10, read_timeout=90, retries={"total_max_attempts": 1},
+    ))
     for record in event["Records"]:
         process(
             unquote_plus(record["s3"]["object"]["key"]), orders=orders, s3=boto3.client("s3"),
