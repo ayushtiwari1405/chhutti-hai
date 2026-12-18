@@ -63,7 +63,7 @@ Take the Lambda runtime from the [current supported runtimes](https://docs.aws.a
 
 GSI: `district` + `createdAt`, for "what's in force in my district?". `district` is set when sending starts, so only sent orders are indexed.
 
-The extracted or typed fields are stored as JSON text (`orderJson`). Status goes `UPLOADING → PENDING_REVIEW | NEEDS_ATTENTION → APPROVED (sending) → SENT`, or `REJECTED`. `version` and a `sendingUntil` lock stop double sends.
+The extracted or typed fields are stored as JSON text (`orderJson`). Status goes `UPLOADING → PENDING_REVIEW | NEEDS_ATTENTION → APPROVED (sending) → SENT`, or `REJECTED`. A sent order can be corrected (stays `SENT`) or `WITHDRAWN`; `followUp` records who has been told. `version` and a `sendingUntil` lock stop double sends.
 
 **Subscribers**: PK `district`, SK `chatId`
 One item per followed district, plus one item per chat for its language. A chat can follow several districts.
@@ -85,6 +85,8 @@ One item per followed district, plus one item per chat for its language. A chat 
 | `GET /orders/{id}/source` | public | Redirect to the original, once approved or test-sent |
 | `POST /orders/{id}/approve` | admin | Approve (with edits) and notify |
 | `POST /orders/{id}/reject` | admin | Reject |
+| `POST /orders/{id}/follow-up/preview` | admin | Correction or withdrawal messages; sends nothing |
+| `POST /orders/{id}/follow-up` | admin | Correct or withdraw a sent order |
 | `POST /telegram/webhook` | Telegram secret header | Subscribe / unsubscribe |
 
 ## Failure handling

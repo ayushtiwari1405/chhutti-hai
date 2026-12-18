@@ -1,6 +1,6 @@
 # Feature: Withdraw or correct a sent order
 
-**Status:** Approved
+**Status:** Implemented
 **Date:** 2026-12-18
 **Owner:** Ayush
 
@@ -69,4 +69,6 @@ Unit tests for each row in section 3, both message languages and the public shap
 - None blocking.
 
 ## 12. Implementation notes
-_After building._
+Built on 2026-12-18. One change from the first draft: withdrawing stays possible while a correction is unfinished.
+
+Verified in headless Chrome against the live site with a fake subscriber that Telegram rejects: send, correct, withdraw, the public page at each step, and a test withdrawal. Not yet checked: successful delivery of a follow-up to a real phone.

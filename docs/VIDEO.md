@@ -24,6 +24,9 @@
 | 2:25 | Console: Lambda logs, DynamoDB table (no chat IDs), Amplify app | "Here it is running." |
 | 2:35 | Site address and repo link | "Chhutti Hai: the answer from the actual order, in your language." |
 
+## Optional: taking back a mistake (10 seconds, after 2:02)
+Tick **Test send**, choose **Test withdrawal**, and send. Say: "If we ever get one wrong, everyone who received it is told." Trim elsewhere to stay under 3:00.
+
 ## Saying where the model runs
 Reading uses the Gemini API, not an AWS service. Don't call it Bedrock on screen or in the voiceover. The AWS scene (2:15 to 2:35) should show what AWS does: the site, API, functions, storage and database.
 
