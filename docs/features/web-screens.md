@@ -76,4 +76,4 @@ Demo scale. Preview requests are debounced. API throttling is already on.
 ## 12. Implementation notes
 Built on 2026-12-18 as planned; `publish_web.py` uploads from the laptop.
 
-Verified in headless Chrome against the live site with a fake subscriber: both languages, phone width, upload from the browser, field entry, preview, confirmation, send, public page showing the order, refresh on `#/review`. Not yet checked: a photo upload, the retry and test-send paths in the browser, a real phone.
+Verified in headless Chrome against the live site with a fake subscriber: both languages, phone width, upload from the browser, field entry, preview, confirmation, send, public page showing the order, refresh on `#/review`. Also verified there: an old sample as a test send with its exception note (absent from public status afterwards) and the retry button. Not yet checked: a photo upload, a real phone browser.

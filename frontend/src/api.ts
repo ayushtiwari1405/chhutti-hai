@@ -10,6 +10,7 @@ export async function api<T>(path: string, options: { token?: string; body?: unk
   const headers: Record<string, string> = {};
   if (options.token) headers["x-admin-token"] = options.token;
   if (options.body !== undefined) headers["content-type"] = "application/json";
+  if (!API) throw new ApiError(0, "VITE_API_URL is not set.");
   let response: Response;
   try {
     response = await fetch(API + path, {

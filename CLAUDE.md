@@ -31,7 +31,7 @@ cd backend && sam deploy --stack-name chhutti --resolve-s3 --capabilities CAPABI
 cd backend && sam deploy --stack-name chhutti --resolve-s3 --capabilities CAPABILITY_IAM --region ap-south-1 --parameter-overrides BedrockModelId=<id>   # turn automatic reading on
 cd backend && .venv/bin/python setup_aws.py   # store secrets in SSM, set the Telegram webhook, save API_URL
 cd backend && .venv/bin/python admin.py upload <file>   # then: admin.py list, admin.py review <id> [--demo]
-cd frontend && npm run dev
+cd frontend && VITE_API_URL=$(grep '^API_URL=' ../.env | cut -d= -f2-) npm run dev
 cd frontend && npm run build
 cd backend && .venv/bin/python publish_web.py   # build the site and publish it to Amplify
 ```

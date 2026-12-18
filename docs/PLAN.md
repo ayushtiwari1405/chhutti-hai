@@ -30,11 +30,11 @@ Defaults apply unless changed.
 **Done when** a real order becomes a message on your phone.
 
 ## Sat 19: make it usable
-- [ ] Public page: pick district, see "closed / open / late start" + source order
-- [ ] Review screen: original beside editable extraction
-- [ ] Hindi and English alerts
+- [x] Public page: pick district, see "closed / open / late start" + source order
+- [x] Review screen: original beside editable extraction
+- [x] Hindi and English alerts
 - [ ] Failure states: unreadable file, not a closure order, expired order
-- [ ] Deploy frontend on Amplify
+- [x] Deploy frontend on Amplify
 - [ ] Draft video script, record a rough take
 
 **Feature freeze: Sat 23:59.**
