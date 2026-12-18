@@ -156,10 +156,10 @@ def approve(event, deps):
         )
     except approval.Refused as reason:
         raise HttpError(409, str(reason)) from None
-        if demo:
-            deps.orders.mark_demo_sent(item["orderId"])  # so the link in the test alert opens
     finally:
         deps.orders.unlock(item["orderId"])
+    if demo:
+        deps.orders.mark_demo_sent(item["orderId"])  # so the link in the test alert opens
     return reply(200, {"delivered": len(delivered), "failed": [error for _, error in failed]})
 
 
