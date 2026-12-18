@@ -24,7 +24,8 @@ _To fill in on Saturday. Development setup is in [docs/SETUP.md](docs/SETUP.md).
 
 ## Demo
 - Video: _TBD_
-- Live: _TBD_
+- Live: https://main.d3kvia2p3suyt0.amplifyapp.com
+- Telegram bot: https://t.me/chutti_hai_alerts_bot
 
 ## AI tools used
 - Claude Code (planning and coding)
