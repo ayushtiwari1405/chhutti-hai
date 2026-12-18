@@ -19,15 +19,8 @@ Rules: https://www.wemakedevs.org/aws/winter/rules (also read the tour-wide rule
 4. Execution: does it work?
 5. The demo video
 
-## Video outline (2:45)
-| Time | Show |
-|---|---|
-| 0:00-0:20 | 6 AM, fog, a parent scrolling three contradictory WhatsApp forwards |
-| 0:20-0:40 | The real order: a scanned Hindi PDF nobody will read |
-| 0:40-1:40 | Upload it, watch the extraction, approve, phone buzzes. One take |
-| 1:40-2:10 | A bad scan gets flagged instead of sent |
-| 2:10-2:35 | Architecture diagram + AWS console: Lambda logs, Bedrock, DynamoDB |
-| 2:35-2:45 | Who it's for, repo link |
+## Video and writeup
+The video script is in [VIDEO.md](VIDEO.md) and the writeup in [WRITEUP.md](WRITEUP.md).
 
 ## Before hitting submit
 - [ ] No secrets in the repo or its history

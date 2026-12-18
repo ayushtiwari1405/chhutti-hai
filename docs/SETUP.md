@@ -40,23 +40,10 @@ export AWS_PROFILE=chhutti AWS_REGION=ap-south-1
 aws sts get-caller-identity
 ```
 
-## 5. Bedrock smoke test (the risky one, do it first thing)
-List what reads images in your region:
-```bash
-aws bedrock list-foundation-models --region $AWS_REGION \
-  --query "modelSummaries[?contains(inputModalities,'IMAGE')].[modelId,inferenceTypesSupported]" --output table
-aws bedrock list-inference-profiles --region $AWS_REGION \
-  --query "inferenceProfileSummaries[].inferenceProfileId" --output table
-```
-Pick one (try a Claude model and an Amazon Nova model) and call it:
-```bash
-aws bedrock-runtime converse --region $AWS_REGION --model-id <ID> \
-  --messages '[{"role":"user","content":[{"text":"Reply with OK"}]}]'
-```
-- Listed as `INFERENCE_PROFILE` only → use the matching profile ID from the second command.
-- Access denied → check the Bedrock console for a use-case form or Marketplace/payment requirement ([docs](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html)). If it won't clear quickly, try Nova or another region.
+## 5. Reading model
+Get a free Gemini API key from https://aistudio.google.com and put it in `.env` as `GEMINI_API_KEY`. Without it the app still works, and the operator types the fields in.
 
-Put the working ID in `.env` as `BEDROCK_MODEL_ID`.
+Bedrock was the original plan and is refused on our new account (`Operation not allowed`). To use it where it works, deploy with `--parameter-overrides ModelId=<model or inference profile ID>`.
 
 ## 6. Telegram bot
 - [ ] Message [@BotFather](https://t.me/BotFather) → `/newbot` → save the token
@@ -76,7 +63,7 @@ gh repo create chhutti-hai --public --source=. --remote=origin --push
 
 ## Ready when
 - [ ] `aws sts get-caller-identity` shows your non-root identity
-- [ ] A Bedrock `converse` call returns text
+- [ ] `GEMINI_API_KEY` is set in `.env`
 - [ ] `sam --version` works
 - [ ] You have a bot token
 - [ ] The repo is on GitHub
