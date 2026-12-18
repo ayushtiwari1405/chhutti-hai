@@ -34,8 +34,10 @@ def main():
         sys.exit("ADMIN_TOKEN must be at least 16 ASCII characters")
 
     secrets = dict(SECRETS)
-    if env.get("ANTHROPIC_API_KEY"):  # only needed for automatic reading with Claude
-        secrets["ANTHROPIC_API_KEY"] = params.ANTHROPIC_KEY
+    # only needed for automatic reading
+    for name, parameter in (("GEMINI_API_KEY", params.GEMINI_KEY), ("ANTHROPIC_API_KEY", params.ANTHROPIC_KEY)):
+        if env.get(name):
+            secrets[name] = parameter
 
     session = boto3.Session(profile_name=env.get("AWS_PROFILE"), region_name=env.get("AWS_REGION", "ap-south-1"))
     stack = sys.argv[1] if len(sys.argv) > 1 else "chhutti"

@@ -6,7 +6,7 @@ Parameters:
   ModelId:
     Type: String
     Default: ""
-    Description: Claude API model ID (claude-...) or Bedrock model ID. Empty means orders are typed in by hand.
+    Description: Gemini (gemini-...), Claude API (claude-...) or Bedrock model ID. Empty means orders are typed in by hand.
 
 Globals:
   Function:
@@ -140,7 +140,9 @@ Resources:
               Resource: !Sub arn:${AWS::Partition}:s3:::chhutti-orders-${AWS::AccountId}-${AWS::Region}/orders/*
             - Effect: Allow
               Action: ssm:GetParameter
-              Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/chhutti/anthropic-key
+              Resource:
+                - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/chhutti/anthropic-key
+                - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/chhutti/gemini-key
             - Effect: Allow
               Action: bedrock:InvokeModel
               Resource:

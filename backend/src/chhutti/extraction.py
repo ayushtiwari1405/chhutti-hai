@@ -1,6 +1,7 @@
 """Read a school-closure order (PDF or photo) into structured data.
 
-Model IDs starting "claude-" go to the Claude API; anything else is treated as a Bedrock ID.
+The model ID picks the service: "gemini-..." is the Gemini API, "claude-..." the Claude API,
+anything else is treated as a Bedrock ID.
 """
 
 import base64
@@ -11,6 +12,8 @@ from datetime import date
 
 import pypdfium2 as pdfium
 from PIL import Image, ImageOps
+
+from .gemini import output_text
 
 MAX_PAGES = 5
 MAX_EDGE_PX = 2000
@@ -158,9 +161,27 @@ def _ask_claude(images: list[bytes], client, model_id: str) -> dict:
     return json.loads(text)
 
 
+def _ask_gemini(images: list[bytes], client, model_id: str) -> dict:
+    content = [{"type": "image", "mime_type": "image/jpeg", "data": base64.b64encode(b).decode()} for b in images]
+    content.append({"type": "text", "text": PROMPT})
+    response = client.create({
+        "model": model_id,
+        "input": content,
+        "response_format": {"type": "text", "mime_type": "application/json", "schema": SCHEMA},
+    })
+    text = output_text(response)
+    if not text:
+        raise ValueError("model returned no structured output")
+    result = json.loads(text)  # truncated or malformed output fails here
+    if not isinstance(result, dict):
+        raise ValueError("model returned no structured output")
+    return result
+
+
 def extract(data: bytes, client, model_id: str) -> dict:
     images, total = to_images(data)
-    ask = _ask_claude if model_id.startswith("claude-") else _ask_bedrock
+    family = model_id.split("-")[0]
+    ask = {"gemini": _ask_gemini, "claude": _ask_claude}.get(family, _ask_bedrock)
     result = ask(images, client, model_id)
     if total > MAX_PAGES and isinstance(result.get("warnings"), list):
         result["warnings"].append(f"only the first {MAX_PAGES} of {total} pages were read")

@@ -11,6 +11,7 @@ from botocore.config import Config
 from .. import params
 from ..aws_store import Orders
 from ..extraction import extract, status_for
+from ..gemini import Gemini
 
 
 def blank(warning: str) -> dict:
@@ -23,6 +24,8 @@ def blank(warning: str) -> dict:
 
 def make_client(model_id: str):
     # One attempt, well inside the Lambda's 120 s, so a hang is still recorded for manual entry.
+    if model_id.startswith("gemini-"):
+        return Gemini(params.get(params.GEMINI_KEY), timeout=90)
     if model_id.startswith("claude-"):
         return anthropic.Anthropic(api_key=params.get(params.ANTHROPIC_KEY), timeout=90, max_retries=0)
     return boto3.client("bedrock-runtime", config=Config(

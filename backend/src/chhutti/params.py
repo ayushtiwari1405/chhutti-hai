@@ -8,6 +8,7 @@ TELEGRAM_TOKEN = "/chhutti/telegram-token"
 WEBHOOK_SECRET = "/chhutti/webhook-secret"
 ADMIN_TOKEN = "/chhutti/admin-token"
 ANTHROPIC_KEY = "/chhutti/anthropic-key"
+GEMINI_KEY = "/chhutti/gemini-key"
 
 
 @lru_cache

@@ -150,3 +150,31 @@ def test_claude_stopping_early_is_an_error(stop_reason):
     Image.new("RGB", (10, 10)).save(image, "PNG")
     with pytest.raises(ValueError):
         ex.extract(image.getvalue(), FakeClaude(stop_reason), "claude-opus-5-5")
+
+
+class FakeGemini:
+    def __init__(self, response):
+        self.response = response
+
+    def create(self, body):
+        self.body = body
+        return self.response
+
+
+@pytest.mark.parametrize("layout", ["outputs", "steps"])
+def test_gemini_ids_use_the_gemini_api(layout):
+    block = {"type": "text", "text": json.dumps(order())}
+    response = {"outputs": [block]} if layout == "outputs" else {"steps": [{"type": "model_output", "content": [block]}]}
+    client = FakeGemini(response)
+    image = io.BytesIO()
+    Image.new("RGB", (10, 10)).save(image, "PNG")
+    assert ex.extract(image.getvalue(), client, "gemini-3.8-flash") == order()
+    assert client.body["input"][0]["mime_type"] == "image/jpeg"
+
+
+@pytest.mark.parametrize("response", [{}, {"outputs": [{"type": "text", "text": "[1]"}]}])
+def test_gemini_without_an_object_is_an_error(response):
+    image = io.BytesIO()
+    Image.new("RGB", (10, 10)).save(image, "PNG")
+    with pytest.raises(ValueError):
+        ex.extract(image.getvalue(), FakeGemini(response), "gemini-3.8-flash")

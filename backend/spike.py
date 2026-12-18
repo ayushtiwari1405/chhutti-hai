@@ -1,7 +1,7 @@
 """Run the sample orders through a model and score them against samples/labels.json.
 
 Usage (from backend/):  .venv/bin/python spike.py <model-id> [filename-substring]
-claude-... IDs use ANTHROPIC_API_KEY from .env; Bedrock IDs use AWS_REGION / AWS_PROFILE.
+gemini-... and claude-... IDs use GEMINI_API_KEY / ANTHROPIC_API_KEY from .env; Bedrock IDs use AWS_REGION / AWS_PROFILE.
 """
 
 import json
@@ -17,6 +17,7 @@ from botocore.config import Config
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 from chhutti.console import read_env  # noqa: E402
 from chhutti.extraction import class_range, extract, status_for  # noqa: E402
+from chhutti.gemini import Gemini  # noqa: E402
 
 SAMPLES = Path(__file__).parent.parent / "samples"
 
@@ -37,7 +38,12 @@ def main():
         sys.exit(__doc__)
     model_id = sys.argv[1]
     only = sys.argv[2] if len(sys.argv) > 2 else ""
-    if model_id.startswith("claude-"):
+    if model_id.startswith("gemini-"):
+        key = read_env(SAMPLES.parent / ".env").get("GEMINI_API_KEY")
+        if not key:
+            sys.exit("GEMINI_API_KEY is not set in .env")
+        client = Gemini(key, timeout=120)
+    elif model_id.startswith("claude-"):
         key = read_env(SAMPLES.parent / ".env").get("ANTHROPIC_API_KEY")
         if not key:
             sys.exit("ANTHROPIC_API_KEY is not set in .env")
