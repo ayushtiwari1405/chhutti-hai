@@ -22,10 +22,10 @@ Defaults apply unless changed.
 **Gate:** 8/10 correct on those three fields → continue. Otherwise try another model, then narrow to typed orders. If still bad, switch to idea #2 (Subah) by Friday noon.
 
 ## Fri 18: end to end, ugly
-- [ ] SAM stack: bucket, tables, HTTP API
+- [x] SAM stack: bucket, tables, HTTP API
 - [ ] Upload → extract → `PENDING_REVIEW`
-- [ ] Approve → Telegram message arrives
-- [ ] Telegram `/start` → pick district and language
+- [x] Approve → Telegram message arrives
+- [x] Telegram `/start` → pick district and language
 
 **Done when** a real order becomes a message on your phone.
 

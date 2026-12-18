@@ -98,4 +98,6 @@ Built on 2026-12-18. Differences from the plan:
 - The district index sorts on `createdAt`, because an order may have no start date.
 - `secrets.py` is named `params.py` to avoid confusion with Python's `secrets` module.
 
-Verified against the deployed stack with a fake subscriber: auth, upload, S3 trigger, manual-entry fallback, preview, demo and real approve paths, version check, reject, source redirect, public status. Not yet verified: delivery to a real phone, the webhook with a real Telegram update, and reading with Bedrock.
+Verified against the deployed stack with a fake subscriber: auth, upload, S3 trigger, manual-entry fallback, preview, demo and real approve paths, version check, reject, source redirect, public status. Then verified by hand: `/start` through the webhook, and sample 01 uploaded, typed in and test-sent to a real phone.
+
+Not yet verified: reading with Bedrock.
