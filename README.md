@@ -12,11 +12,13 @@ Parents and students in affected districts.
 
 ## How it works
 1. An operator uploads the official order (PDF or photo) in the browser.
-2. A Lambda function reads it with a multimodal model on Amazon Bedrock, extracting district, classes, dates and new timings. If that fails or no model is configured, the operator types the fields in.
+2. A Lambda function sends the pages to a multimodal model (Gemini 3.5 Flash-Lite), which extracts district, classes, dates and new timings. If that fails, the operator types the fields in.
 3. The operator checks the fields beside the original, sees both alerts exactly as parents will, and confirms.
 4. Subscribers to that district get the alert on Telegram in Hindi or English, with a link to the source order. The public page shows the same wording.
 
-**Current state:** Bedrock calls are refused on our new AWS account (`Operation not allowed`), so the deployed app runs with manual entry. The reading code is written and unit-tested against a fake model client, but we have not been able to run it against Bedrock or measure its accuracy.
+**Reading accuracy:** on 11 real orders from Uttar Pradesh districts, district, dates and classes were all correct for 9 of the 10 school orders, and the one non-school document was rejected. The miss read "up to class 12" as "Nursery to 12". This is a small set, and a person checks every order before anything is sent. Reproduce it with `backend/spike.py gemini-3.5-flash-lite`.
+
+**Why not Amazon Bedrock:** that was the plan, but Bedrock calls are refused on our new AWS account (`Operation not allowed`). The code still supports it: set a Bedrock model ID instead.
 
 ### Safety
 A wrong "school closed" message is the worst thing this app could do, so:
@@ -33,7 +35,7 @@ flowchart LR
     P[Parent] --> W
     W --> A[API Gateway] --> F[Lambda: api]
     O -->|presigned upload| S[(S3)]
-    S --> E[Lambda: extract] -.-> B[Bedrock]
+    S --> E[Lambda: extract] -.-> G[Gemini API]
     E --> D[(DynamoDB)]
     F --> D
     F --> T[Telegram]
@@ -50,7 +52,7 @@ flowchart LR
 | SSM Parameter Store | Bot token, webhook secret and admin token |
 | Amplify Hosting | The website |
 | SAM / CloudFormation | The whole stack in one template, [backend/template.yaml](backend/template.yaml) |
-| Bedrock | Reading scanned orders (built, currently blocked on our account) |
+| Bedrock | Supported for reading orders, but blocked on our account, so the live app uses the Gemini API (not an AWS service) |
 
 More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -77,7 +79,7 @@ sam deploy --stack-name chhutti --resolve-s3 --capabilities CAPABILITY_IAM
 
 Open the site's `#/review` page and enter your `ADMIN_TOKEN`. To try it with real orders, run `python3 samples/fetch.py` from the repo root and upload a file from `samples/`. The samples are old, so tick **Test send**.
 
-To turn on automatic reading, redeploy with `--parameter-overrides ModelId=claude-opus-5-5` after putting `ANTHROPIC_API_KEY` in `.env` and rerunning `setup_aws.py`. A Bedrock model or inference profile ID works too, as `ModelId=<ID>`.
+Orders are read automatically once `GEMINI_API_KEY` is in `.env` before you run `setup_aws.py` (a free key from [Google AI Studio](https://aistudio.google.com)). Without it, you type the fields in. To use another reader, redeploy with `--parameter-overrides ModelId=<claude-... or Bedrock model ID>`; a Claude ID needs `ANTHROPIC_API_KEY`.
 
 To remove everything, empty the `chhutti-orders-*` bucket, then run `sam delete --stack-name chhutti`.
 
@@ -88,6 +90,7 @@ To remove everything, empty the `chhutti-orders-*` bucket, then run `sam delete 
 
 ## AI tools used
 - Claude Code (planning, coding, testing and documentation)
+- Google Gemini API, at runtime, to read uploaded orders
 
 ## Credits and licences
 - Libraries: [React](https://react.dev) and [Vite](https://vite.dev) (MIT), [TypeScript](https://www.typescriptlang.org) (Apache-2.0), [boto3](https://github.com/boto/boto3) (Apache-2.0), [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) (Apache-2.0 or BSD-3-Clause), [Pillow](https://python-pillow.org) (MIT-CMU), [pytest](https://pytest.org) (MIT, tests only).

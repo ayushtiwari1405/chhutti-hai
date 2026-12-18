@@ -1,14 +1,21 @@
 """Minimal Gemini API client (Interactions API) on urllib. The key goes in a header, never the URL."""
 
 import json
+import time
 import urllib.error
 import urllib.request
 
 URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
 
 
+RETRY_STATUS = (429, 500, 503)  # busy or rate limited: worth another try shortly
+RETRY_WAITS = (4, 10)
+
+
 class GeminiError(Exception):
-    pass
+    def __init__(self, message, status=None):
+        super().__init__(message)
+        self.status = status
 
 
 class Gemini:
@@ -16,6 +23,16 @@ class Gemini:
         self._key, self._timeout = api_key, timeout
 
     def create(self, body: dict) -> dict:
+        for wait in RETRY_WAITS:
+            try:
+                return self._send(body)
+            except GeminiError as error:
+                if error.status not in RETRY_STATUS:
+                    raise
+                time.sleep(wait)
+        return self._send(body)
+
+    def _send(self, body: dict) -> dict:
         request = urllib.request.Request(URL, data=json.dumps(body).encode(), headers={
             "content-type": "application/json", "x-goog-api-key": self._key, "api-revision": "2026-05-20",
         })
@@ -27,7 +44,7 @@ class Gemini:
                 detail = json.load(error)["error"]["message"]
             except (ValueError, KeyError, TypeError):
                 detail = ""
-            raise GeminiError(f"HTTP {error.code} {detail}".rstrip()) from None
+            raise GeminiError(f"HTTP {error.code} {detail}".rstrip(), error.code) from None
         except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
             raise GeminiError(type(error).__name__) from None
 

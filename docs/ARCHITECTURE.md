@@ -6,7 +6,7 @@
 flowchart TD
     A[Operator uploads order<br/>PDF or photo] -->|presigned URL| B[(S3: orders)]
     B --> C[Lambda: extract]
-    C -->|document or image| D[Bedrock multimodal model]
+    C -->|page images| D[Multimodal model: Gemini API]
     D -->|structured JSON| C
     C --> E{Schema valid and<br/>fields present?}
     E -->|yes| F[(DynamoDB: PENDING_REVIEW)]
@@ -25,7 +25,7 @@ flowchart TD
 |---|---|---|
 | Infra | AWS SAM, one stack | One command to deploy |
 | API | API Gateway HTTP API + Lambda (Python) | No servers |
-| Extraction | Claude API (Claude Opus 5.5), or Bedrock Converse for a Bedrock model ID | Reads Hindi scans directly, no separate OCR step. Claude API because Bedrock is refused on our new account |
+| Extraction | Gemini API (`gemini-3.5-flash-lite`); Claude API or Bedrock by changing the `ModelId` parameter | Reads Hindi scans directly, no separate OCR step. Gemini because Bedrock is refused on our new account and it has a free tier |
 | Files | S3, private bucket, presigned URLs | Keeps uploads off the API path |
 | Data | DynamoDB, on-demand | Tiny, predictable access patterns |
 | Frontend | React + Vite + TS on Amplify Hosting | Fast to build and deploy |
@@ -100,8 +100,8 @@ One item per followed district, plus one item per chat for its language. A chat 
 
 ## Security
 - Admin routes check a token server-side. It is never built into the frontend bundle; the operator types it in.
-- Order images are sent to the Claude API (Anthropic) when a claude model ID is set. They are public government orders.
-- Claude API key, Telegram token, webhook secret and admin token are SSM SecureStrings, read by the Lambdas at runtime.
+- Order images are sent to the model provider (Google, on the free tier, which may use them to improve its products). They are public government orders; nothing about parents is sent.
+- Model API keys, Telegram token, webhook secret and admin token are SSM SecureStrings, read by the Lambdas at runtime.
 - Webhook verifies `X-Telegram-Bot-Api-Secret-Token`.
 - Restrict upload content type and size.
 - Uploaded documents are untrusted input to the model: its output is data only and triggers no actions.

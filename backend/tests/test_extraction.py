@@ -8,7 +8,7 @@ import pytest
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
-from chhutti import extraction as ex  # noqa: E402
+from chhutti import extraction as ex, gemini  # noqa: E402
 
 
 def pdf(pages=1):
@@ -178,3 +178,19 @@ def test_gemini_without_an_object_is_an_error(response):
     Image.new("RGB", (10, 10)).save(image, "PNG")
     with pytest.raises(ValueError):
         ex.extract(image.getvalue(), FakeGemini(response), "gemini-3.8-flash")
+
+
+@pytest.mark.parametrize("status, calls", [(503, 3), (400, 1)])
+def test_gemini_retries_only_when_busy(monkeypatch, status, calls):
+    seen = []
+    client = gemini.Gemini("key")
+    monkeypatch.setattr(gemini.time, "sleep", lambda s: None)
+
+    def fail(body):
+        seen.append(body)
+        raise gemini.GeminiError("no", status)
+
+    monkeypatch.setattr(client, "_send", fail)
+    with pytest.raises(gemini.GeminiError):
+        client.create({})
+    assert len(seen) == calls

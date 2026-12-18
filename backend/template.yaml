@@ -5,7 +5,7 @@ Description: Chhutti Hai - school closure orders to parent alerts
 Parameters:
   ModelId:
     Type: String
-    Default: ""
+    Default: gemini-3.5-flash-lite
     Description: Gemini (gemini-...), Claude API (claude-...) or Bedrock model ID. Empty means orders are typed in by hand.
 
 Globals:
