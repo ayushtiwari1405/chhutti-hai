@@ -1,14 +1,16 @@
 """Handles one Telegram update. Knows nothing about polling, webhooks or where data lives."""
 
+from . import approval, forward
 from .telegram import TelegramError
 from .texts import CHOOSE_LANGUAGE, DISTRICTS, LANGS, PRIVATE_ONLY, TEXTS
 
 
-def handle(update: dict, store, tg):
+def handle(update: dict, store, tg, orders=None):
+    """Without `orders`, forwarded messages can't be checked and get the help text."""
     if "callback_query" in update:
         _on_button(update["callback_query"], store, tg)
     elif "message" in update:
-        _on_message(update["message"], store, tg)
+        _on_message(update["message"], store, tg, orders)
 
 
 def _language_keyboard():
@@ -31,7 +33,7 @@ def _summary(lang, selected):
     return TEXTS[lang]["done"].format(districts=joined)
 
 
-def _on_message(message, store, tg):
+def _on_message(message, store, tg, orders):
     chat = message["chat"]
     words = message.get("text", "").split()
     command = words[0].split("@")[0].lower() if words else ""
@@ -55,8 +57,21 @@ def _on_message(message, store, tg):
             "sendMessage", chat_id=chat_id, text=TEXTS[lang]["pick"],
             reply_markup=_district_keyboard(lang, store.districts_for(chat_id)),
         )
-    else:
+    elif command.startswith("/") or orders is None:
         tg.call("sendMessage", chat_id=chat_id, text=TEXTS[lang]["help"])
+    else:
+        text = message.get("text") or message.get("caption")
+        tg.call("sendMessage", chat_id=chat_id, text=_check(text, chat_id, lang, store, orders))
+
+
+def _check(text, chat_id, lang, store, orders):
+    if not text:
+        return TEXTS[lang]["fwd_send_text"]
+    try:
+        return forward.reply_for(text, store.districts_for(chat_id), lang, orders, approval.today_ist())
+    except Exception as error:
+        print(f"forward check failed: {type(error).__name__}")  # never log the message
+        return TEXTS[lang]["fwd_error"]
 
 
 def _on_button(query, store, tg):

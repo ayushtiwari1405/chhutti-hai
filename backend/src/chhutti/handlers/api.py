@@ -312,12 +312,7 @@ def district_status(event, deps):
     if district not in DISTRICTS:
         raise HttpError(404, "unknown district")
     today = deps.today()
-    found = [
-        item for item in deps.orders.by_district(district)
-        if item["status"] in ("APPROVED", "SENT", "WITHDRAWN") and not approval.blockers(item["order"], today)
-    ]
-    # Newest issue date first, so an extension reads above the order it extends.
-    found.sort(key=lambda i: (str(i["order"].get("orderDate") or ""), i["createdAt"]), reverse=True)
+    found = approval.in_force(deps.orders.by_district(district), today)
     orders = []
     for item in found:
         order = item["order"]

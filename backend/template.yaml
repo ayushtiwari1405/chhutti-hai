@@ -171,11 +171,15 @@ Resources:
       Environment:
         Variables:
           SUBSCRIBERS_TABLE: !Ref SubscribersTable
+          ORDERS_TABLE: !Ref OrdersTable
       Policies:
         - Statement:
             - Effect: Allow
               Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem]
               Resource: !GetAtt SubscribersTable.Arn
+            - Effect: Allow
+              Action: dynamodb:Query
+              Resource: !Sub ${OrdersTable.Arn}/index/district
             - Effect: Allow
               Action: ssm:GetParameter
               Resource:

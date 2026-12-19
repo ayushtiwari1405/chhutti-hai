@@ -51,6 +51,17 @@ def blockers(order: dict, today: date, demo: bool = False) -> list[str]:
     return found
 
 
+def in_force(items: list[dict], today: date) -> list[dict]:
+    """The sent orders that still apply, for the public page and the bot."""
+    found = [
+        item for item in items
+        if item["status"] in ("APPROVED", "SENT", "WITHDRAWN") and not blockers(item["order"], today)
+    ]
+    # Newest issue date first, so an extension reads above the order it extends.
+    found.sort(key=lambda i: (str(i["order"].get("orderDate") or ""), i["createdAt"]), reverse=True)
+    return found
+
+
 def missing_dates(order: dict) -> list[str]:
     return [f for f in DATE_FIELDS if order.get(f) is None]
 

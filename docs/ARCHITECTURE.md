@@ -88,7 +88,7 @@ One item per followed district, plus one item per chat for its language. A chat 
 | `POST /orders/{id}/reject` | admin | Reject |
 | `POST /orders/{id}/follow-up/preview` | admin | Correction or withdrawal messages; sends nothing |
 | `POST /orders/{id}/follow-up` | admin | Correct or withdraw a sent order |
-| `POST /telegram/webhook` | Telegram secret header | Subscribe / unsubscribe |
+| `POST /telegram/webhook` | Telegram secret header | Subscribe / unsubscribe; answer forwarded messages |
 
 ## Failure handling
 - PDF pages are rasterized (pypdfium2) and sent as images: the orders are scans with no text layer. Only the first 5 pages are read, with a warning if there are more.
@@ -100,6 +100,9 @@ One item per followed district, plus one item per chat for its language. A chat 
 - Approve is idempotent (conditional write on status), so a double click doesn't alert twice.
 - Every alert links to the original order.
 - If the model call is refused, fails or isn't configured, the order is saved as `NEEDS_ATTENTION` with empty fields and the operator types them in with `backend/admin.py`.
+
+## Checking a forwarded message
+A non-command message to the bot is answered with the approved orders in force for the districts it names (or else the followed ones), using the same filter as the public page and the same fixed templates. No model and no verdict; the message is not stored, logged or repeated. Code: `forward.py`.
 
 ## Security
 - Admin routes check a token server-side. It is never built into the frontend bundle; the operator types it in.
