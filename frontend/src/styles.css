@@ -31,25 +31,40 @@ label.check { display: flex; gap: 0.6rem; align-items: center; font-weight: 500;
 header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; border-bottom: 3px solid var(--ink); padding-bottom: 0.75rem; }
 header p { margin: 0; color: var(--muted); }
 
-.public { max-width: 40rem; font-size: 1.125rem; }
+.public { font-size: 1.125rem; --brand: #14213d; --none: #475263; }
+.public .wrap { max-width: 40rem; margin: 0 auto; padding: 0 1rem; }
+.public header { display: block; background: var(--brand); color: #fff; border: 0; padding: 1.25rem 0; }
+.public header .wrap { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.public header p { color: #d5dbe8; }
 .public h1 { font-size: 2.25rem; margin: 0; }
+.public button.lang { background: transparent; color: #fff; border-color: #fff; }
+.public :focus-visible { outline-offset: 3px; }
+.public header :focus-visible { outline-color: #fff; }
+.public main { padding-bottom: 2.5rem; }
+.district { margin-top: 1.25rem; }
 .district select { font-size: 1.35rem; margin-top: 0.3rem; }
-.big { font-size: 1.5rem; font-weight: 700; }
-.notice { border-top: 10px solid var(--mixed); padding: 0.75rem 0 1.5rem; margin-top: 1.5rem; }
-.notice.closed { border-color: var(--closed); }
-.notice.timing { border-color: var(--timing); }
-.notice.online { border-color: var(--online); }
-.notice.unknown { border-color: var(--line); }
-.notice h2 { font-size: 1.75rem; }
+.big { font-size: 1.5rem; font-weight: 700; line-height: 1.35; margin: 0; }
+.notice { margin-top: 1.25rem; --tone: var(--brand); }
+.notice.closed { --tone: var(--closed); }
+.notice.timing { --tone: var(--timing); }
+.notice.online { --tone: var(--online); }
+/* Deliberately never green: having no order does not mean schools are open. */
+.notice.unknown { --tone: var(--none); }
+.band { background: var(--tone); color: #fff; border-radius: 6px; padding: 1.25rem; }
+.band h2 { font-size: 1.75rem; }
+.notice > :not(.band) { margin-left: 0.25rem; }
+.notice > button { margin-top: 0.75rem; }
 .notice ul { padding-left: 1.2rem; font-size: 1.3rem; }
-.kinds { display: flex; gap: 1rem; margin: 0 0 0.25rem; font-weight: 800; }
-.kinds .closed { color: var(--closed); }
-.kinds .timing { color: var(--timing); }
-.kinds .online { color: var(--online); }
+.kinds { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0 0 0.4rem; font-weight: 700; font-size: 1rem; }
 .dates { font-size: 1.4rem; font-weight: 700; margin: 0; }
-.note { border-left: 4px solid var(--ink); padding-left: 0.75rem; }
+.note { border-left: 4px solid var(--tone); padding-left: 0.75rem; }
 .meta { color: var(--muted); font-size: 1rem; }
-footer { border-top: 1px solid var(--line); padding: 1rem 0 2rem; }
+.subscribe { display: block; margin-top: 1.5rem; padding: 0.85rem 1rem; border-radius: 6px; background: var(--online); color: #fff; font-weight: 700; text-align: center; text-decoration: none; }
+.subscribe:hover { text-decoration: underline; }
+.about { margin-top: 2rem; border-top: 1px solid var(--line); padding-top: 1.25rem; }
+.about h2 { font-size: 1.2rem; margin: 1.25rem 0 0.25rem; }
+.about h2:first-child { margin-top: 0; }
+.about p { margin: 0; color: var(--muted); }
 
 .signin { max-width: 24rem; }
 .review { max-width: 80rem; }

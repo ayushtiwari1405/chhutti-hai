@@ -19,6 +19,12 @@ const T = {
     issued: "आदेश की तारीख़",
     official: "सरकारी आदेश देखें",
     telegram: "Telegram पर सूचना पाएँ",
+    alertsHead: "अलर्ट सीधे आपके फ़ोन पर",
+    alerts: "आपके ज़िले का आदेश मंज़ूर होते ही Telegram पर लिखा हुआ और आवाज़ वाला संदेश।",
+    forwardHead: "कोई मैसेज फ़ॉरवर्ड होकर आया?",
+    forward: "उसे हमारे Telegram बॉट को भेजें। वह आपके ज़िले के मंज़ूर आदेश दिखाएगा ताकि आप मिला सकें। वह सही या ग़लत का फ़ैसला नहीं करता।",
+    sourceHead: "यह जानकारी कहाँ से आती है",
+    source: "ज़िला प्रशासन के आदेशों से। भेजने से पहले एक व्यक्ति हर आदेश जाँचता है। यह सरकारी सेवा नहीं है।",
     withdrawn: "यह सूचना वापस ले ली गई है",
     corrected: "सुधारी गई",
     closed: "छुट्टी",
@@ -37,6 +43,12 @@ const T = {
     issued: "Order issued",
     official: "See the official order",
     telegram: "Get alerts on Telegram",
+    alertsHead: "Alerts on your phone",
+    alerts: "A written and spoken message on Telegram as soon as your district's order is approved.",
+    forwardHead: "Got a forwarded message?",
+    forward: "Send it to our Telegram bot. It shows your district's approved orders so you can compare. It does not judge whether a message is true.",
+    sourceHead: "Where this comes from",
+    source: "District administration orders. A person checks each one before it is sent. This is not a government service.",
     withdrawn: "This notice was withdrawn",
     corrected: "Corrected",
     closed: "Closed",
@@ -108,94 +120,113 @@ export default function Public() {
   const name = districts.find((d) => d.key === district)?.[lang] ?? district;
 
   return (
-    <main className="public">
+    <div className="public">
       <header>
-        <div>
-          <h1>{t.name}</h1>
-          <p>{t.tagline}</p>
+        <div className="wrap">
+          <div>
+            <h1>{t.name}</h1>
+            <p>{t.tagline}</p>
+          </div>
+          <button className="lang" onClick={() => setLang(lang === "hi" ? "en" : "hi")} lang={lang === "hi" ? "en" : "hi"}>
+            {lang === "hi" ? "English" : "हिंदी"}
+          </button>
         </div>
-        <button className="quiet" onClick={() => setLang(lang === "hi" ? "en" : "hi")} lang={lang === "hi" ? "en" : "hi"}>
-          {lang === "hi" ? "English" : "हिंदी"}
-        </button>
       </header>
 
-      <label className="district">
-        {t.district}
-        <select value={district} onChange={(e) => setDistrict(e.target.value)}>
-          {districts.length === 0 && <option value={district}>{district}</option>}
-          {districts.map((d) => (
-            <option key={d.key} value={d.key}>
-              {d[lang]}
-            </option>
-          ))}
-        </select>
-      </label>
+      <main className="wrap">
+        <label className="district">
+          {t.district}
+          <select value={district} onChange={(e) => setDistrict(e.target.value)}>
+            {districts.length === 0 && <option value={district}>{district}</option>}
+            {districts.map((d) => (
+              <option key={d.key} value={d.key}>
+                {d[lang]}
+              </option>
+            ))}
+          </select>
+        </label>
 
-      <div aria-live="polite">
-        {!current && <p className="big">{t.loading}</p>}
-        {current?.failed && (
-          <section className="notice unknown">
-            <p className="big">{t.failed}</p>
-            <button onClick={() => setAttempt(attempt + 1)}>{t.retry}</button>
-          </section>
-        )}
-        {current?.orders?.length === 0 && (
-          <section className="notice unknown">
-            <p className="big">{t.none(name)}</p>
-            <p>{t.check}</p>
-          </section>
-        )}
-        {current?.orders?.map((order, i) => {
-          const text = order.text[lang];
-          if (order.withdrawn) {
+        <div aria-live="polite">
+          {!current && <p className="big">{t.loading}</p>}
+          {current?.failed && (
+            <section className="notice unknown">
+              <div className="band">
+                <p className="big">{t.failed}</p>
+              </div>
+              <button onClick={() => setAttempt(attempt + 1)}>{t.retry}</button>
+            </section>
+          )}
+          {current?.orders?.length === 0 && (
+            <section className="notice unknown">
+              <div className="band">
+                <p className="big">{t.none(name)}</p>
+              </div>
+              <p>{t.check}</p>
+            </section>
+          )}
+          {current?.orders?.map((order, i) => {
+            const text = order.text[lang];
+            if (order.withdrawn) {
+              return (
+                <article key={i} className="notice unknown">
+                  <div className="band">
+                    <h2>{t.withdrawn}</h2>
+                    <p className="dates">{text.dates}</p>
+                  </div>
+                  <p>{t.check}</p>
+                  <p className="meta">
+                    <a href={safeLink(order.sourceUrl)} target="_blank" rel="noreferrer">
+                      {t.official}
+                    </a>
+                  </p>
+                </article>
+              );
+            }
+            const kinds = [...new Set(order.actions)].map((a) => KINDS[a as keyof typeof KINDS]).filter(Boolean);
             return (
-              <article key={i} className="notice unknown">
-                <h2>{t.withdrawn}</h2>
-                <p className="dates">{text.dates}</p>
-                <p>{t.check}</p>
+              <article key={i} className={`notice ${kinds.length === 1 ? kinds[0][0] : "mixed"}`}>
+                <div className="band">
+                  <p className="kinds">
+                    {kinds.map(([style, label]) => (
+                      <span key={style} className={style}>
+                        {t[label]}
+                      </span>
+                    ))}
+                    {order.corrected && <span>{t.corrected}</span>}
+                  </p>
+                  <h2>{text.title}</h2>
+                  <p className="dates">{text.dates}</p>
+                </div>
+                <ul>
+                  {text.rules.map((rule) => (
+                    <li key={rule}>{rule}</li>
+                  ))}
+                </ul>
+                {text.note && <p className="note">{text.note}</p>}
                 <p className="meta">
+                  {order.orderDate && `${t.issued}: ${formatDate(order.orderDate, lang)} · `}
                   <a href={safeLink(order.sourceUrl)} target="_blank" rel="noreferrer">
                     {t.official}
                   </a>
                 </p>
               </article>
             );
-          }
-          const kinds = [...new Set(order.actions)].map((a) => KINDS[a as keyof typeof KINDS]).filter(Boolean);
-          return (
-            <article key={i} className={`notice ${kinds.length === 1 ? kinds[0][0] : "mixed"}`}>
-              <p className="kinds">
-                {kinds.map(([style, label]) => (
-                  <span key={style} className={style}>
-                    {t[label]}
-                  </span>
-                ))}
-                {order.corrected && <span>{t.corrected}</span>}
-              </p>
-              <h2>{text.title}</h2>
-              <p className="dates">{text.dates}</p>
-              <ul>
-                {text.rules.map((rule) => (
-                  <li key={rule}>{rule}</li>
-                ))}
-              </ul>
-              {text.note && <p className="note">{text.note}</p>}
-              <p className="meta">
-                {order.orderDate && `${t.issued}: ${formatDate(order.orderDate, lang)} · `}
-                <a href={safeLink(order.sourceUrl)} target="_blank" rel="noreferrer">
-                  {t.official}
-                </a>
-              </p>
-            </article>
-          );
-        })}
-      </div>
+          })}
+        </div>
 
-      <footer>
-        <a href={BOT} target="_blank" rel="noreferrer">
+        <a className="subscribe" href={BOT} target="_blank" rel="noreferrer">
           {t.telegram}
         </a>
-      </footer>
-    </main>
+
+        <section className="about">
+          <h2>{t.alertsHead}</h2>
+          <p>{t.alerts}</p>
+          <h2>{t.forwardHead}</h2>
+          <p>{t.forward}</p>
+          <h2>{t.sourceHead}</h2>
+          <p>{t.source}</p>
+        </section>
+      </main>
+    </div>
   );
 }
