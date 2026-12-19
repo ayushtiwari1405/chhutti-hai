@@ -72,8 +72,14 @@ export default function Review() {
 
   if (!token) {
     return (
-      <main className="signin">
-        <h1>Review orders</h1>
+      <div className="admin">
+        <header className="mast">
+          <div className="signin">
+            <h1>Review orders</h1>
+            <p>Chhutti Hai? operator sign-in</p>
+          </div>
+        </header>
+        <main className="signin">
         {error && <p className="error" role="alert">{error}</p>}
         <form
           onSubmit={(e) => {
@@ -91,19 +97,26 @@ export default function Review() {
           </label>
           <button className="primary">Continue</button>
         </form>
-      </main>
+        </main>
+      </div>
     );
   }
 
   return (
-    <main className="review">
-      <header>
-        <h1>Review orders</h1>
-        <nav>
-          <a href="#/">Public page</a>
-          <button className="quiet" onClick={() => signOut()}>Sign out</button>
-        </nav>
+    <div className="admin">
+      <header className="mast">
+        <div className="review">
+          <div>
+            <h1>Review orders</h1>
+            <p>Chhutti Hai? Nothing is sent until you confirm it.</p>
+          </div>
+          <nav>
+            <a href="#/">Public page</a>
+            <button onClick={() => signOut()}>Sign out</button>
+          </nav>
+        </div>
       </header>
+      <main className="review">
       {error && <p className="error" role="alert">{error}</p>}
 
       {openId ? (
@@ -134,7 +147,7 @@ export default function Review() {
                   <tr key={row.orderId}>
                     <td>{new Date(row.createdAt).toLocaleString("en-IN")}</td>
                     <td>{row.district ?? "Not filled in"}</td>
-                    <td>{row.status.replace("_", " ").toLowerCase()}</td>
+                    <td><Status value={row.status} /></td>
                     <td><button onClick={() => setOpenId(row.orderId)}>Open</button></td>
                   </tr>
                 ))}
@@ -143,9 +156,14 @@ export default function Review() {
           )}
         </>
       )}
-    </main>
+      </main>
+    </div>
   );
 }
+
+const Status = ({ value }: { value: string }) => (
+  <span className={`status ${value}`}>{value.replace("_", " ").toLowerCase()}</span>
+);
 
 function Upload({ token, fail, done }: { token: string; fail: (e: unknown) => void; done: (id: string) => void }) {
   const [busy, setBusy] = useState("");
@@ -340,7 +358,7 @@ function Editor(props: {
   return (
     <>
       <p>
-        <button className="quiet" onClick={close}>← All orders</button> Status: <strong>{item.status.replace("_", " ").toLowerCase()}</strong>
+        <button className="quiet" onClick={close}>← All orders</button> Status: <Status value={item.status} />
         {item.delivered > 0 && ` · delivered to ${item.delivered}`}
       </p>
       <div className="split">

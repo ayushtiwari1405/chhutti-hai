@@ -66,25 +66,44 @@ header p { margin: 0; color: var(--muted); }
 .about h2:first-child { margin-top: 0; }
 .about p { margin: 0; color: var(--muted); }
 
+.admin { --brand: #14213d; }
+.mast { display: block; background: var(--brand); color: #fff; border: 0; padding: 1.1rem 0; }
+.mast > div { margin: 0 auto; padding: 0 1rem; }
+.mast h1 { margin: 0; }
+.mast p { color: #d5dbe8; margin: 0; }
+.mast .review { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; }
+.mast a { color: #fff; }
+.mast button { background: transparent; color: #fff; border-color: #fff; }
+.mast :focus-visible { outline-color: #fff; }
 .signin { max-width: 24rem; }
 .review { max-width: 80rem; }
 .review nav { display: flex; gap: 1rem; align-items: center; }
-.upload { max-width: 32rem; margin: 1rem 0 2rem; }
+.admin button { border-radius: 6px; }
+.admin button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.admin main h2 { font-size: 1.3rem; margin-top: 1.5rem; }
+.admin main h3 { margin-top: 1.25rem; }
+.upload { max-width: 34rem; margin: 0.5rem 0 2rem; border: 1px solid var(--line); border-top: 4px solid var(--brand); border-radius: 6px; padding: 0 1.25rem 1.25rem; }
+.status { display: inline-block; border-radius: 4px; padding: 0.1rem 0.5rem; font-size: 0.9rem; font-weight: 700; color: #fff; background: #475263; }
+.status.NEEDS_ATTENTION { background: var(--closed); }
+.status.PENDING_REVIEW, .status.APPROVED { background: var(--timing); }
+.status.SENT { background: var(--online); }
 table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 0.5rem 0.5rem 0.5rem 0; border-bottom: 1px solid var(--line); }
+th, td { text-align: left; padding: 0.6rem 0.6rem 0.6rem 0; border-bottom: 1px solid var(--line); }
+th { border-bottom: 2px solid var(--ink); }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; }
 .original iframe, .original img { width: 100%; border: 1px solid var(--line); }
 .original iframe { height: 80vh; }
+.original { position: sticky; top: 1rem; align-self: start; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-end; }
 .row > label { flex: 1 1 7rem; margin: 0.25rem 0; }
-.rule { border-bottom: 1px solid var(--line); padding-bottom: 0.6rem; margin-bottom: 0.6rem; }
+.rule { border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 6px; padding: 0.5rem 0.75rem 0.75rem; margin-bottom: 0.75rem; }
 .warnings { border-left: 4px solid var(--timing); padding: 0.25rem 0 0.25rem 1.5rem; margin: 0 0 0.5rem; }
-.error { border-left: 4px solid var(--closed); padding-left: 0.75rem; color: var(--closed); }
-.result { font-weight: 700; }
+.error { border-left: 4px solid var(--closed); background: #fdeeed; padding: 0.6rem 0.9rem; color: var(--closed); }
+.result { font-weight: 700; border-left: 4px solid var(--brand); background: #eef1f7; padding: 0.6rem 0.9rem; }
 .test { border: 2px dashed var(--timing); padding: 0.5rem 0.75rem; width: fit-content; }
-.alerts { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; }
-pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; border: 1px solid var(--line); padding: 0.75rem; margin: 0; }
+.alerts { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; margin: 0.75rem 0; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; background: #eef1f7; border-radius: 6px; padding: 0.9rem 1rem; margin: 0; }
 .follow-up { border-top: 1px solid var(--line); padding-top: 1rem; margin-bottom: 2rem; }
 [hidden] { display: none !important; }
 .actions { display: flex; gap: 0.75rem; margin: 1rem 0 2rem; }
@@ -92,5 +111,6 @@ dialog { max-width: min(48rem, 94vw); border: 2px solid var(--ink); border-radiu
 dialog::backdrop { background: rgb(0 0 0 / 0.5); }
 @media (max-width: 800px) {
   .split { grid-template-columns: 1fr; }
+  .original { position: static; }
   .original iframe { height: 50vh; }
 }
