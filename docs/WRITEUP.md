@@ -14,6 +14,8 @@ An operator uploads the official order. A model reads the scan and fills in dist
 
 Parents who follow that district on Telegram get the alert in Hindi or English, as text and as a voice message, with a link to the order. A public page shows the same wording. If an alert turns out to be wrong, the operator can correct or withdraw it, and everyone who received it is told.
 
+A parent who gets a forwarded message can send it to the bot, which replies with the approved orders in force for that district to compare against. It gives no true or false verdict.
+
 It covers four Uttar Pradesh districts: Lucknow, Kanpur Nagar, Budaun and Gorakhpur.
 
 ## Safety
