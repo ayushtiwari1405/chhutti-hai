@@ -26,6 +26,7 @@ A wrong "school closed" message is the worst thing this app could do, so:
 - Alert text comes from fixed templates, never from a model.
 - Expired orders can't be sent, except as a clearly labelled test.
 - Orders with exceptions need a note to parents, or an explicit "no note needed".
+- Got a forwarded message? Send it to the bot and it shows the approved orders in force for that district, to compare. It gives no true/false verdict, and the message is not stored or sent to any model.
 - A wrong alert can be corrected or withdrawn: everyone who received it is told, and the public page changes at once.
 - The public page never claims schools are open; it only says whether it has an order.
 

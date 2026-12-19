@@ -1,6 +1,6 @@
 # Feature: Is this forward real?
 
-**Status:** Approved
+**Status:** Implemented
 **Date:** 2026-12-19
 **Owner:** ayushtiwari1405
 
@@ -58,3 +58,4 @@ Unit tests for district matching (Hindi spellings such as बदायूँ / �
 - Test sends are not "in force", so unless a real current order has been approved, the demo shows the "no approved order" reply.
 
 ## 12. Implementation notes
+Built as designed. The subscribe summary also mentions forwarding. Deployed on Dec 19; 185 tests pass. Not yet tried from a phone.
