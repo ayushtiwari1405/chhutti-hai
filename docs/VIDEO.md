@@ -23,7 +23,7 @@
 | 2:02 | Public page on a phone, switch Hindi to English | "Anyone can check their district. With no order on record it says so, and never claims schools are open." |
 | 2:15 | README architecture diagram | "It's serverless on AWS: Amplify for the site, API Gateway and Lambda, S3 for the orders, DynamoDB, and one SAM template. Reading is done by Gemini, because Bedrock is blocked on our new account." |
 | 2:25 | Console: Lambda logs, DynamoDB table (no chat IDs), Amplify app | "Here it is running." |
-| 2:35 | Site address and repo link | "Chhutti Hai: the answer from the actual order, in your language." |
+| 2:35 | Site address and repo link | "Next: Urdu and more languages, checked by native readers. Chhutti Hai: the answer from the actual order, in your language." |
 
 ## Optional: taking back a mistake (10 seconds, after 2:02)
 Tick **Test send**, choose **Test withdrawal**, and send. Say: "If we ever get one wrong, everyone who received it is told." Trim elsewhere to stay under 3:00.
