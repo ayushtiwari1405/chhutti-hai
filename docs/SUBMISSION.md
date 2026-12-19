@@ -20,7 +20,7 @@ Rules: https://www.wemakedevs.org/aws/winter/rules (also read the tour-wide rule
 5. The demo video
 
 ## Video and writeup
-The video script is in [VIDEO.md](VIDEO.md) and the writeup in [WRITEUP.md](WRITEUP.md).
+The writeup is in [WRITEUP.md](WRITEUP.md). The video script is kept locally, outside git.
 
 ## Before hitting submit
 - [ ] No secrets in the repo or its history
