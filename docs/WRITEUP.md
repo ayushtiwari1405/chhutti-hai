@@ -46,5 +46,7 @@ Switch reading to Bedrock once the account allows it, add more districts, and wa
 ## AI tools used
 - **Claude Code:** planning, coding, testing and documentation, including this writeup.
 - **Google Gemini API:** reads uploaded orders while the app is running.
+- **Gemini text-to-speech:** the narration in the demo video.
+- **Amazon Polly:** the voice messages in the app.
 
 Sample orders are public documents from Uttar Pradesh district websites. Libraries and licences are credited in the README.

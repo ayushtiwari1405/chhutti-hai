@@ -94,6 +94,8 @@ To remove everything, empty the `chhutti-orders-*` bucket, then run `sam delete 
 ## AI tools used
 - Claude Code (planning, coding, testing and documentation)
 - Google Gemini API, at runtime, to read uploaded orders
+- Amazon Polly, for the voice messages in the app
+- Gemini text-to-speech, for the demo video narration
 
 ## Credits and licences
 - Libraries: [React](https://react.dev) and [Vite](https://vite.dev) (MIT), [TypeScript](https://www.typescriptlang.org) (Apache-2.0), [boto3](https://github.com/boto/boto3) (Apache-2.0), [anthropic](https://github.com/anthropics/anthropic-sdk-python) (Apache-2.0), [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) (Apache-2.0 or BSD-3-Clause), [Pillow](https://python-pillow.org) (MIT-CMU), [pytest](https://pytest.org) (MIT, tests only).
